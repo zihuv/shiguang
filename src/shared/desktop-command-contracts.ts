@@ -86,6 +86,25 @@ export interface DesktopCommandMap {
   get_import_task: { args: { taskId: string }; result: ImportTaskSnapshot };
   cancel_import_task: { args: { taskId: string }; result: void };
   retry_import_task: { args: { taskId: string }; result: ImportTaskSnapshot };
+  import_xhs_links: {
+    args: { text: string; folderId?: number | null };
+    result: {
+      totalLinks: number;
+      succeededNotes: number;
+      failedNotes: number;
+      importedImages: number;
+      folderId: number;
+      folderName: string;
+      results: Array<{
+        shortUrl: string;
+        status: "ok" | "partial" | "blocked" | "login" | "no_note" | "error";
+        title: string;
+        imageCount: number;
+        failedImageCount: number;
+        reason?: string;
+      }>;
+    };
+  };
 
   get_folder_tree: { args: Record<string, never>; result: FolderNode[] };
   get_folder_size: { args: { folderId: number }; result: number };
@@ -194,6 +213,7 @@ export const WRITE_DESKTOP_COMMANDS = [
   "start_import_task",
   "cancel_import_task",
   "retry_import_task",
+  "import_xhs_links",
   "touch_file_last_accessed",
   "save_thumbnail_cache",
   "create_tag",

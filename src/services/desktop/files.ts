@@ -199,3 +199,7 @@ export function cancelImportTask(taskId: string) {
 export function retryImportTask(taskId: string) {
   return invokeDesktop<ImportTaskSnapshot>("retry_import_task", { taskId });
 }
+
+export function importXhsLinks(text: string, folderId?: number | null) {
+  return invokeDesktop("import_xhs_links", { text, folderId: folderId ?? null });
+}

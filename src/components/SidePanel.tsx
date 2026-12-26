@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   Bookmark,
   Check,
@@ -7,6 +7,7 @@ import {
   FolderX,
   FolderOpen,
   Library,
+  Link2,
   PanelLeftClose,
   Plus,
   RefreshCw,
@@ -32,6 +33,8 @@ import { getDesktopBridge } from "@/services/desktop/core";
 import { showCurrentLibraryInExplorer } from "@/services/desktop/system";
 import { IMPORT_DIALOG_EXTENSIONS } from "@/shared/file-formats";
 import { cn } from "@/lib/utils";
+
+const XhsImportDialog = lazy(() => import("@/components/XhsImportDialog"));
 
 const isMacPlatform =
   typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/i.test(navigator.platform);
@@ -89,6 +92,7 @@ export default function SidePanel({ onCollapse, onOpenSettings, width }: SidePan
   const [isLibraryMenuOpen, setIsLibraryMenuOpen] = useState(false);
   const [isSelectingLibrary, setIsSelectingLibrary] = useState(false);
   const [isRebuildingLibrary, setIsRebuildingLibrary] = useState(false);
+  const [isXhsDialogOpen, setIsXhsDialogOpen] = useState(false);
   const libraryMenuRef = useRef<HTMLDivElement>(null);
   const isImporting = !!importTask && !isTerminalTaskStatus(importTask.status);
   const importCountLabel = `${importTask?.processed ?? 0}/${importTask?.total ?? 0}`;
@@ -376,6 +380,15 @@ export default function SidePanel({ onCollapse, onOpenSettings, width }: SidePan
           <button
             type="button"
             className={cn(appIconButtonClass, "size-7 flex-shrink-0")}
+            onClick={() => setIsXhsDialogOpen(true)}
+            title="从链接导入"
+            aria-label="从链接导入"
+          >
+            <Link2 className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            className={cn(appIconButtonClass, "size-7 flex-shrink-0")}
             title="设置"
             aria-label="设置"
             onClick={onOpenSettings}
@@ -485,6 +498,12 @@ export default function SidePanel({ onCollapse, onOpenSettings, width }: SidePan
           <FolderTree showAllFilesRow={false} showHeader />
         </div>
       </div>
+
+      <Suspense fallback={null}>
+        {isXhsDialogOpen ? (
+          <XhsImportDialog open={isXhsDialogOpen} onClose={() => setIsXhsDialogOpen(false)} />
+        ) : null}
+      </Suspense>
     </aside>
   );
 }

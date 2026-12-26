@@ -36,6 +36,7 @@ import {
   shouldGenerateFileThumbnail,
   startImportTask,
 } from "./import-service";
+import { importXhsLinks } from "./xhs-import-service";
 import { loadVisualModelValidation, loadVisualSearchConfig } from "./visual-ai-service";
 import { encodeVisualSearchTextInUtility } from "../visual-search/visual-index-utility-service.js";
 
@@ -54,6 +55,7 @@ type FileCommandName =
   | "get_import_task"
   | "cancel_import_task"
   | "retry_import_task"
+  | "import_xhs_links"
   | "get_thumbnail_path"
   | "get_thumbnail_data_base64"
   | "get_thumbnail_cache_path"
@@ -205,6 +207,13 @@ export function createFileCommands(
       if (!failed.length) throw new Error("No failed import items to retry");
       return startImportTask(state, window, failed, task.folderId);
     },
+    import_xhs_links: async (args) =>
+      importXhsLinks(
+        state,
+        getWindow,
+        stringArg(args, "text"),
+        optionalNumberArg(args, "folderId", "folder_id"),
+      ),
     get_thumbnail_path: getThumbnailPath,
     get_thumbnail_data_base64: async (args) => {
       const thumbnail = await getThumbnailPath(args);

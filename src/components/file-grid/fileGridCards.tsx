@@ -29,7 +29,7 @@ const INFO_TOKEN_FIELDS: LibraryVisibleField[] = ["ext", "size", "dimensions"];
 const FILE_CARD_BASE_CLASS =
   "file-card group relative flex cursor-pointer flex-col transition-colors duration-75";
 const FILE_CARD_PREVIEW_CLASS =
-  "relative overflow-hidden rounded-[10px] bg-black/[0.03] ring-1 ring-inset ring-black/[0.05] transition-all duration-150 group-hover:ring-black/[0.12] dark:bg-white/[0.03] dark:ring-white/[0.06] dark:group-hover:ring-white/[0.14]";
+  "relative overflow-hidden rounded-[10px] transition-all duration-150";
 const FILE_CARD_NAME_CLASS =
   "app-text-clamp-2 break-all text-[12px] font-medium leading-[1.35] text-gray-800 dark:text-gray-100";
 const FILE_CARD_META_CLASS = "truncate text-[11px] leading-4 text-gray-500 dark:text-gray-400";
