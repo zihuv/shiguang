@@ -37,7 +37,6 @@ interface XhsImportDialogProps {
 
 const URL_RE = /https?:\/\/[^\s\u3000]+/g;
 const TRAILING_PUNCT_RE = /[,.;:!?)\]}>"'，。；：！？、）】》」』”’]+$/;
-const DEFAULT_FOLDER_VALUE = "__default__";
 
 function countDetectedLinks(text: string): number {
   const seen = new Set<string>();
@@ -57,21 +56,25 @@ export default function XhsImportDialog({ open, onClose }: XhsImportDialogProps)
   const runCurrentQuery = useLibraryQueryStore((state) => state.runCurrentQuery);
   const loadSmartStats = useSmartCollectionStore((state) => state.loadStats);
 
+  const flatFolders = useMemo(() => flattenFolders(folders), [folders]);
   const [text, setText] = useState("");
-  const [targetFolderValue, setTargetFolderValue] = useState<string>(() =>
-    selectedFolderId !== null ? String(selectedFolderId) : DEFAULT_FOLDER_VALUE,
-  );
+  const [targetFolderValue, setTargetFolderValue] = useState<string>(() => {
+    if (selectedFolderId !== null) return String(selectedFolderId);
+    const first = flattenFolders(folders)[0];
+    return first ? String(first.id) : "";
+  });
   const [isImporting, setIsImporting] = useState(false);
   const [result, setResult] = useState<DesktopCommandResult<"import_xhs_links"> | null>(null);
 
-  const flatFolders = useMemo(() => flattenFolders(folders), [folders]);
   const detectedCount = useMemo(() => countDetectedLinks(text), [text]);
 
+  const effectiveFolderValue =
+    targetFolderValue || (flatFolders[0] ? String(flatFolders[0].id) : "");
+
   const selectedFolderLabel = useMemo(() => {
-    if (targetFolderValue === DEFAULT_FOLDER_VALUE) return "浏览器采集（默认）";
-    const found = flatFolders.find((item) => String(item.id) === targetFolderValue);
-    return found?.name ?? "浏览器采集（默认）";
-  }, [targetFolderValue, flatFolders]);
+    const found = flatFolders.find((item) => String(item.id) === effectiveFolderValue);
+    return found?.name ?? "请选择文件夹";
+  }, [effectiveFolderValue, flatFolders]);
 
   const handleClose = () => {
     if (isImporting) return;
@@ -83,8 +86,7 @@ export default function XhsImportDialog({ open, onClose }: XhsImportDialogProps)
     setIsImporting(true);
     setResult(null);
     try {
-      const folderId =
-        targetFolderValue === DEFAULT_FOLDER_VALUE ? null : Number(targetFolderValue);
+      const folderId = effectiveFolderValue ? Number(effectiveFolderValue) : null;
       const summary = await importXhsLinks(text, folderId);
       setResult(summary);
       await Promise.all([loadFolders(), loadSmartStats(), runCurrentQuery(null)]);
@@ -149,14 +151,13 @@ export default function XhsImportDialog({ open, onClose }: XhsImportDialogProps)
           <div className="flex items-center justify-between gap-3">
             <span className="text-[12px] text-gray-600 dark:text-gray-400">保存到</span>
             <Select
-              value={targetFolderValue}
+              value={effectiveFolderValue}
               displayValue={selectedFolderLabel}
               onValueChange={setTargetFolderValue}
               className="w-56"
               triggerClassName="h-8 rounded-lg border-transparent bg-black/[0.04] text-[13px] dark:bg-white/[0.06]"
             >
               <SelectContent>
-                <SelectItem value={DEFAULT_FOLDER_VALUE}>浏览器采集（默认）</SelectItem>
                 {flatFolders.map((folder) => (
                   <SelectItem key={folder.id} value={String(folder.id)}>
                     {folder.name}
