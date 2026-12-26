@@ -37,7 +37,7 @@ import { useFolderStore } from "@/stores/folderStore";
 import { useLibraryQueryStore } from "@/stores/libraryQueryStore";
 import { useNavigationStore } from "@/stores/navigationStore";
 import { collectTagIds, flattenTagTree, type Tag, useTagStore } from "@/stores/tagStore";
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, Tag as TagIcon } from "lucide-react";
 
 export default function TagPanel() {
   const tags = useTagStore((state) => state.tags);
@@ -308,8 +308,8 @@ export default function TagPanel() {
         </Button>
       </div>
 
-      <div className="flex min-h-0 flex-1 gap-5 px-3 pb-3">
-        <section className="flex min-h-0 w-[300px] flex-shrink-0 flex-col">
+      <div className="flex min-h-0 flex-1 gap-4 px-5 pb-5 pt-1">
+        <section className="flex min-h-0 w-[300px] flex-shrink-0 flex-col rounded-xl bg-black/[0.025] p-3 dark:bg-white/[0.03]">
           <div className="pb-4">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
@@ -364,27 +364,37 @@ export default function TagPanel() {
           </div>
         </section>
 
-        <section className="flex min-h-0 flex-1 flex-col" aria-label="标签详情">
+        <section
+          className="flex min-h-0 flex-1 flex-col rounded-xl bg-black/[0.015] p-4 dark:bg-white/[0.02]"
+          aria-label="标签详情"
+        >
           {selectedTag ? (
             <>
               <div className="flex min-h-[44px] items-center gap-3 px-1">
                 <span
-                  className="size-2.5 flex-shrink-0 rounded-full"
+                  className="size-3 flex-shrink-0 rounded-full"
                   style={{ backgroundColor: selectedTag.color }}
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex min-w-0 items-baseline gap-2">
-                    <h3 className="truncate text-[13px] font-semibold text-gray-800 dark:text-gray-100">
+                    <h3 className="truncate text-[14px] font-semibold text-gray-800 dark:text-gray-100">
                       {selectedTag.name}
                     </h3>
                     <span className={appPanelMetaClass}>
-                      {selectedTag.count} 素材 / {selectedTagChildren.length} 子标签
+                      {selectedTag.count} 素材 · {selectedTagChildren.length} 子标签
                     </span>
                   </div>
                 </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void openFilesForTag(selectedTag)}
+                >
+                  查看素材
+                </Button>
               </div>
 
-              <div className="min-h-0 flex-1 overflow-auto pt-1">
+              <div className="min-h-0 flex-1 overflow-auto pt-2">
                 {selectedTagChildren.length > 0 ? (
                   <div className="flex flex-col gap-0.5">
                     {selectedTagChildren.map((child) => (
@@ -406,11 +416,29 @@ export default function TagPanel() {
                       </button>
                     ))}
                   </div>
-                ) : null}
+                ) : (
+                  <div className="flex h-full min-h-[180px] flex-col items-center justify-center text-center">
+                    <p className="text-[12px] text-gray-400 dark:text-gray-500">暂无子标签</p>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="mt-2"
+                      onClick={() => openAddDialog(selectedTag)}
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      添加子标签
+                    </Button>
+                  </div>
+                )}
               </div>
             </>
           ) : (
-            <div className="flex-1" />
+            <div className="flex h-full flex-col items-center justify-center text-center">
+              <TagIcon className="h-8 w-8 text-gray-300 dark:text-gray-700" />
+              <p className="mt-3 text-[13px] text-gray-400 dark:text-gray-500">
+                选择一个标签查看详情
+              </p>
+            </div>
           )}
         </section>
       </div>

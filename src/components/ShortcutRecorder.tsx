@@ -48,10 +48,10 @@ export default function ShortcutRecorder({ shortcut, onChange }: ShortcutRecorde
       onKeyDown={handleKeyDown}
       onBlur={() => setIsRecording(false)}
       className={cn(
-        "inline-flex min-w-[160px] items-center justify-start rounded-lg border px-3 py-2 text-left font-mono text-sm transition-colors",
+        "inline-flex h-7 min-w-[96px] items-center justify-center rounded-md border px-2.5 font-mono text-[12px] tracking-wide transition-colors",
         isRecording
-          ? "border-primary-500 bg-primary-50 text-primary-700 ring-2 ring-primary-500/20 dark:bg-primary-900/20 dark:text-primary-200"
-          : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-dark-bg dark:text-gray-200 dark:hover:bg-dark-border",
+          ? "border-primary-500/80 bg-primary-50 text-primary-700 ring-2 ring-primary-500/20 dark:bg-primary-900/25 dark:text-primary-200"
+          : "border-black/[0.08] bg-black/[0.035] text-gray-700 hover:bg-black/[0.06] dark:border-white/[0.1] dark:bg-white/[0.06] dark:text-gray-200 dark:hover:bg-white/[0.1]",
       )}
     >
       {isRecording ? "按下新的组合键" : formatShortcutDisplay(shortcut)}

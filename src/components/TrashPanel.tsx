@@ -372,39 +372,38 @@ export default function TrashPanel() {
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant="ghost" onClick={handleSelectAll} disabled={trashItems.length === 0}>
-              {selectedKeys.length === trashItems.length && trashItems.length > 0
-                ? "取消全选"
-                : "全选"}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => void handleRestoreSelected()}
-              disabled={selectedKeys.length === 0}
-            >
-              <RotateCcw className="mr-1 h-4 w-4" />
-              恢复
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => setShowPermanentDeleteConfirm(true)}
-              disabled={selectedKeys.length === 0}
-              className="text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
-            >
-              <X className="mr-1 h-4 w-4" />
-              永久删除
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => setShowEmptyConfirm(true)}
-              disabled={trashItems.length === 0}
-              className="text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
-            >
-              <Trash2 className="mr-1 h-4 w-4" />
-              清空回收站
-            </Button>
-          </div>
+          {trashItems.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="ghost" onClick={handleSelectAll}>
+                {selectedKeys.length === trashItems.length ? "取消全选" : "全选"}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => void handleRestoreSelected()}
+                disabled={selectedKeys.length === 0}
+              >
+                <RotateCcw className="mr-1 h-4 w-4" />
+                恢复
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => setShowPermanentDeleteConfirm(true)}
+                disabled={selectedKeys.length === 0}
+                className="text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
+              >
+                <X className="mr-1 h-4 w-4" />
+                永久删除
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => setShowEmptyConfirm(true)}
+                className="text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
+              >
+                <Trash2 className="mr-1 h-4 w-4" />
+                清空回收站
+              </Button>
+            </div>
+          ) : null}
         </div>
 
         <div className="flex-1 overflow-auto px-5 pb-5">

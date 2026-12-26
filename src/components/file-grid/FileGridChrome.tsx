@@ -397,7 +397,7 @@ export function FileGridToolbar({
               step={0.02}
               value={currentViewScale}
               onChange={(event) => applyCurrentViewScale(Number(event.target.value))}
-              className="h-1 w-16 cursor-pointer accent-gray-400 opacity-70 transition-opacity hover:opacity-100 dark:accent-gray-500"
+              className="h-[3px] w-16 cursor-pointer appearance-none rounded-full bg-black/15 opacity-75 transition-opacity hover:opacity-100 dark:bg-white/20 [&::-webkit-slider-thumb]:h-2.5 [&::-webkit-slider-thumb]:w-2.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-gray-600 [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:hover:scale-110 dark:[&::-webkit-slider-thumb]:bg-gray-300"
               aria-label="当前视图缩放"
             />
           </div>

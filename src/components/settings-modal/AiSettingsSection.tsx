@@ -278,6 +278,7 @@ export function AiSettingsSection({
   const [selectedDownloadRepoId, setSelectedDownloadRepoId] = useState<VisualModelDownloadRepoId>(
     "zihuv/fg-clip2-base-onnx",
   );
+  const [showAdvancedRuntime, setShowAdvancedRuntime] = useState(false);
 
   useEffect(() => {
     if (typeof visualSearch.runtime.intraThreads === "number") {
@@ -545,233 +546,223 @@ export function AiSettingsSection({
           </div>
         </SettingsRow>
 
-        <SettingsRow title="模型状态">
-          <div className="flex max-w-[34rem] flex-wrap items-center justify-end gap-2">
-            <StatusPill tone={visualModelValidation?.valid ? "success" : "neutral"}>
-              {visualModelValidation?.message ?? "尚未校验"}
-            </StatusPill>
-            {visualModelValidation?.valid ? (
-              <>
-                <StatusPill>{visualModelValidation.modelId}</StatusPill>
-                <StatusPill>{visualModelValidation.embeddingDim} 维</StatusPill>
-              </>
-            ) : null}
-            {!visualModelValidation?.valid && visualModelValidation?.missingFiles.length ? (
-              <span className="basis-full text-right text-xs leading-5 text-amber-700 dark:text-amber-300">
-                缺少：{visualModelValidation.missingFiles.join("、")}
-              </span>
-            ) : null}
+        {visualModelValidation?.valid || visualModelValidation?.missingFiles.length ? (
+          <SettingsRow title="模型状态">
+            <div className="flex max-w-[28rem] flex-wrap items-center justify-end gap-2">
+              <StatusPill tone={visualModelValidation.valid ? "success" : "warning"}>
+                {visualModelValidation.valid
+                  ? `${visualModelValidation.modelId} · ${visualModelValidation.embeddingDim} 维`
+                  : `缺少：${visualModelValidation.missingFiles.join("、")}`}
+              </StatusPill>
+            </div>
+          </SettingsRow>
+        ) : null}
+
+        <SettingsRow title="索引">
+          <div className="flex flex-wrap items-center justify-end gap-2.5">
+            <span className="text-[12px] tabular-nums text-gray-500 dark:text-gray-400">
+              {indexedCount} / {totalImageCount}
+              {unindexedCount > 0 ? ` · 待处理 ${unindexedCount}` : ""}
+              {failedCount > 0 ? ` · 失败 ${failedCount}` : ""}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={isVisualIndexRunning}
+              onClick={onStartVisualIndexTask}
+            >
+              {isVisualIndexRunning ? "处理中..." : visualIndexActionLabel}
+            </Button>
           </div>
         </SettingsRow>
 
-        <SettingsRow title="运行时配置" className="items-start md:items-start">
-          <div className="grid w-full gap-3 md:grid-cols-2 xl:w-[34rem]">
-            <label className="flex flex-col gap-1.5 text-[12px] font-medium text-gray-500 dark:text-gray-400">
-              设备
-              <Select
-                value={visualSearch.runtime.device}
-                displayValue={
-                  VISUAL_SEARCH_DEVICE_OPTIONS.find(
-                    (option) => option.value === visualSearch.runtime.device,
-                  )?.label ?? "自动"
-                }
-                onValueChange={(value) =>
-                  onSetVisualSearchRuntimeField("device", value as VisualSearchRuntimeDevice)
-                }
-                className="w-full"
-                triggerClassName={SETTINGS_SELECT_TRIGGER_CLASS_NAME}
+        {isVisualIndexRunning ? (
+          <div
+            className="mx-3 rounded-xl bg-amber-50/80 px-3 py-3 dark:bg-amber-500/10"
+            role="status"
+            aria-live="polite"
+            aria-label={`${visualIndexTaskTitle} ${visualIndexCountLabel}`}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-medium text-amber-700 dark:text-amber-300">
+                    {visualIndexTaskTitle}
+                  </span>
+                  <span className="text-xs font-medium tabular-nums text-amber-700 dark:text-amber-300">
+                    {visualIndexCountLabel}
+                  </span>
+                </div>
+                {visualIndexTask?.currentFileName ? (
+                  <p className="mt-1 truncate text-xs leading-5 text-amber-700/80 dark:text-amber-200/80">
+                    {visualIndexTask.currentFileName}
+                  </p>
+                ) : null}
+              </div>
+              <button
+                type="button"
+                onClick={onCancelVisualIndexTask}
+                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-amber-700 transition-colors hover:bg-amber-100 hover:text-amber-900 dark:text-amber-300 dark:hover:bg-amber-900/40 dark:hover:text-amber-100"
+                title="取消视觉索引任务"
+                aria-label="取消视觉索引任务"
               >
-                <SelectContent>
-                  {VISUAL_SEARCH_DEVICE_OPTIONS.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </label>
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-amber-100 dark:bg-amber-900/30">
+              <div
+                className="h-full rounded-full bg-amber-500 transition-[width] duration-300"
+                style={{ width: `${visualIndexProgress}%` }}
+              />
+            </div>
+          </div>
+        ) : null}
 
-            <label className="flex flex-col gap-1.5 text-[12px] font-medium text-gray-500 dark:text-gray-400">
-              调度策略
-              <Select
-                value={visualSearch.runtime.providerPolicy}
-                displayValue={
-                  VISUAL_SEARCH_PROVIDER_POLICY_OPTIONS.find(
-                    (option) => option.value === visualSearch.runtime.providerPolicy,
-                  )?.label ?? "Interactive"
-                }
-                onValueChange={(value) =>
-                  onSetVisualSearchRuntimeField(
-                    "providerPolicy",
-                    value as VisualSearchProviderPolicy,
-                  )
-                }
-                className="w-full"
-                triggerClassName={SETTINGS_SELECT_TRIGGER_CLASS_NAME}
-              >
-                <SelectContent>
-                  {VISUAL_SEARCH_PROVIDER_POLICY_OPTIONS.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </label>
+        <div className="rounded-xl px-3 py-2 transition-colors hover:bg-black/[0.025] dark:hover:bg-white/[0.035]">
+          <button
+            type="button"
+            onClick={() => setShowAdvancedRuntime((prev) => !prev)}
+            className="flex w-full items-center gap-2 text-left text-[12px] font-medium text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
+            aria-expanded={showAdvancedRuntime}
+          >
+            <ChevronDown
+              className={`h-3.5 w-3.5 shrink-0 transition-transform ${
+                showAdvancedRuntime ? "rotate-0" : "-rotate-90"
+              }`}
+            />
+            高级运行参数
+          </button>
 
-            <label className="flex flex-col gap-1.5 text-[12px] font-medium text-gray-500 dark:text-gray-400">
-              线程
-              <div className="grid gap-2 sm:grid-cols-[7.5rem_minmax(0,1fr)]">
+          {showAdvancedRuntime ? (
+            <div className="mt-3 grid w-full gap-3 pl-5.5 md:grid-cols-2">
+              <label className="flex flex-col gap-1.5 text-[12px] font-medium text-gray-500 dark:text-gray-400">
+                设备
                 <Select
-                  value={intraThreadsMode}
-                  displayValue={intraThreadsMode === THREAD_MODE_AUTO ? "自动" : "自定义"}
-                  onValueChange={handleIntraThreadsModeChange}
+                  value={visualSearch.runtime.device}
+                  displayValue={
+                    VISUAL_SEARCH_DEVICE_OPTIONS.find(
+                      (option) => option.value === visualSearch.runtime.device,
+                    )?.label ?? "自动"
+                  }
+                  onValueChange={(value) =>
+                    onSetVisualSearchRuntimeField("device", value as VisualSearchRuntimeDevice)
+                  }
                   className="w-full"
                   triggerClassName={SETTINGS_SELECT_TRIGGER_CLASS_NAME}
                 >
                   <SelectContent>
-                    <SelectItem value={THREAD_MODE_AUTO}>自动</SelectItem>
-                    <SelectItem value={THREAD_MODE_CUSTOM}>自定义</SelectItem>
+                    {VISUAL_SEARCH_DEVICE_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
-                <Input
-                  id="visual-search-intra-threads"
-                  type="number"
-                  min={1}
-                  step={1}
-                  value={customIntraThreadsInput}
-                  onChange={(event) => handleCustomIntraThreadsChange(event.target.value)}
-                  onBlur={handleCustomIntraThreadsBlur}
-                  disabled={intraThreadsMode !== THREAD_MODE_CUSTOM}
-                  placeholder={String(DEFAULT_CUSTOM_INTRA_THREADS)}
-                />
-              </div>
-            </label>
+              </label>
 
-            <label className="flex flex-col gap-1.5 text-[12px] font-medium text-gray-500 dark:text-gray-400">
-              图像块上限
-              <Select
-                value={String(
-                  visualSearch.runtime.fgclipMaxPatches ?? RUNTIME_DEFAULT_SELECT_VALUE,
-                )}
-                displayValue={
-                  visualSearch.runtime.fgclipMaxPatches
-                    ? String(visualSearch.runtime.fgclipMaxPatches)
-                    : "默认"
-                }
-                onValueChange={(value) =>
-                  onSetVisualSearchRuntimeField(
-                    "fgclipMaxPatches",
-                    value === RUNTIME_DEFAULT_SELECT_VALUE ? null : Number(value),
-                  )
-                }
-                triggerClassName={SETTINGS_SELECT_TRIGGER_CLASS_NAME}
-              >
-                <SelectContent>
-                  <SelectItem value={RUNTIME_DEFAULT_SELECT_VALUE}>默认</SelectItem>
-                  {SUPPORTED_FGCLIP_MAX_PATCHES.map((value) => (
-                    <SelectItem key={value} value={String(value)}>
-                      {value}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </label>
-          </div>
-        </SettingsRow>
+              <label className="flex flex-col gap-1.5 text-[12px] font-medium text-gray-500 dark:text-gray-400">
+                调度策略
+                <Select
+                  value={visualSearch.runtime.providerPolicy}
+                  displayValue={
+                    VISUAL_SEARCH_PROVIDER_POLICY_OPTIONS.find(
+                      (option) => option.value === visualSearch.runtime.providerPolicy,
+                    )?.label ?? "Interactive"
+                  }
+                  onValueChange={(value) =>
+                    onSetVisualSearchRuntimeField(
+                      "providerPolicy",
+                      value as VisualSearchProviderPolicy,
+                    )
+                  }
+                  className="w-full"
+                  triggerClassName={SETTINGS_SELECT_TRIGGER_CLASS_NAME}
+                >
+                  <SelectContent>
+                    {VISUAL_SEARCH_PROVIDER_POLICY_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </label>
 
-        <SettingsRow
-          title="索引状态"
-          detail={
-            visualIndexStatus?.modelId
-              ? `当前模型：${visualIndexStatus.modelId}`
-              : "当前模型：未就绪"
-          }
-          className="items-start md:items-start"
-        >
-          <div className="flex max-w-[34rem] flex-col items-stretch gap-3">
-            <div className="flex flex-wrap justify-end gap-2">
-              <StatusPill>总数 {totalImageCount}</StatusPill>
-              <StatusPill tone={indexedCount > 0 ? "success" : "neutral"}>
-                已索引 {indexedCount}
-              </StatusPill>
-              <StatusPill tone={unindexedCount > 0 ? "warning" : "neutral"}>
-                待处理 {unindexedCount}
-              </StatusPill>
-              <StatusPill tone={failedCount > 0 ? "warning" : "neutral"}>
-                失败 {failedCount}
-              </StatusPill>
-            </div>
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <Switch
-                checked={visualSearch.processUnindexedOnly}
-                onCheckedChange={(enabled) =>
-                  onSetVisualSearchField("processUnindexedOnly", enabled)
-                }
-                disabled={isVisualIndexRunning}
-                aria-label="处理未索引图片"
-              />
-              <span className="mr-auto text-[12px] text-gray-500 dark:text-gray-400">
-                只处理未索引
-              </span>
-              <Button
-                variant="outline"
-                disabled={isVisualIndexRunning}
-                onClick={onStartVisualIndexTask}
-              >
-                {isVisualIndexRunning ? "处理中..." : visualIndexActionLabel}
-              </Button>
-            </div>
-
-            {visualIndexStatus?.message ? (
-              <p className="text-right text-xs leading-5 text-gray-500 dark:text-gray-400">
-                {visualIndexStatus.message}
-              </p>
-            ) : null}
-
-            {isVisualIndexRunning ? (
-              <div
-                className="rounded-xl bg-amber-50/80 px-3 py-3 dark:bg-amber-500/10"
-                role="status"
-                aria-live="polite"
-                aria-label={`${visualIndexTaskTitle} ${visualIndexCountLabel}`}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-amber-700 dark:text-amber-300">
-                        {visualIndexTaskTitle}
-                      </span>
-                      <span className="text-xs font-medium tabular-nums text-amber-700 dark:text-amber-300">
-                        {visualIndexCountLabel}
-                      </span>
-                    </div>
-                    {visualIndexTask?.currentFileName ? (
-                      <p className="mt-1 truncate text-xs leading-5 text-amber-700/80 dark:text-amber-200/80">
-                        {visualIndexTask.currentFileName}
-                      </p>
-                    ) : null}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={onCancelVisualIndexTask}
-                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-amber-700 transition-colors hover:bg-amber-100 hover:text-amber-900 dark:text-amber-300 dark:hover:bg-amber-900/40 dark:hover:text-amber-100"
-                    title="取消视觉索引任务"
-                    aria-label="取消视觉索引任务"
+              <label className="flex flex-col gap-1.5 text-[12px] font-medium text-gray-500 dark:text-gray-400">
+                线程
+                <div className="grid gap-2 sm:grid-cols-[7rem_minmax(0,1fr)]">
+                  <Select
+                    value={intraThreadsMode}
+                    displayValue={intraThreadsMode === THREAD_MODE_AUTO ? "自动" : "自定义"}
+                    onValueChange={handleIntraThreadsModeChange}
+                    className="w-full"
+                    triggerClassName={SETTINGS_SELECT_TRIGGER_CLASS_NAME}
                   >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-amber-100 dark:bg-amber-900/30">
-                  <div
-                    className="h-full rounded-full bg-amber-500 transition-[width] duration-300"
-                    style={{ width: `${visualIndexProgress}%` }}
+                    <SelectContent>
+                      <SelectItem value={THREAD_MODE_AUTO}>自动</SelectItem>
+                      <SelectItem value={THREAD_MODE_CUSTOM}>自定义</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Input
+                    id="visual-search-intra-threads"
+                    type="number"
+                    min={1}
+                    step={1}
+                    value={customIntraThreadsInput}
+                    onChange={(event) => handleCustomIntraThreadsChange(event.target.value)}
+                    onBlur={handleCustomIntraThreadsBlur}
+                    disabled={intraThreadsMode !== THREAD_MODE_CUSTOM}
+                    placeholder={String(DEFAULT_CUSTOM_INTRA_THREADS)}
                   />
                 </div>
+              </label>
+
+              <label className="flex flex-col gap-1.5 text-[12px] font-medium text-gray-500 dark:text-gray-400">
+                图像块上限
+                <Select
+                  value={String(
+                    visualSearch.runtime.fgclipMaxPatches ?? RUNTIME_DEFAULT_SELECT_VALUE,
+                  )}
+                  displayValue={
+                    visualSearch.runtime.fgclipMaxPatches
+                      ? String(visualSearch.runtime.fgclipMaxPatches)
+                      : "默认"
+                  }
+                  onValueChange={(value) =>
+                    onSetVisualSearchRuntimeField(
+                      "fgclipMaxPatches",
+                      value === RUNTIME_DEFAULT_SELECT_VALUE ? null : Number(value),
+                    )
+                  }
+                  triggerClassName={SETTINGS_SELECT_TRIGGER_CLASS_NAME}
+                >
+                  <SelectContent>
+                    <SelectItem value={RUNTIME_DEFAULT_SELECT_VALUE}>默认</SelectItem>
+                    {SUPPORTED_FGCLIP_MAX_PATCHES.map((value) => (
+                      <SelectItem key={value} value={String(value)}>
+                        {value}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </label>
+
+              <div className="flex items-center justify-between md:col-span-2">
+                <span className="text-[12px] text-gray-500 dark:text-gray-400">
+                  只处理未索引图片
+                </span>
+                <Switch
+                  checked={visualSearch.processUnindexedOnly}
+                  onCheckedChange={(enabled) =>
+                    onSetVisualSearchField("processUnindexedOnly", enabled)
+                  }
+                  disabled={isVisualIndexRunning}
+                  aria-label="处理未索引图片"
+                />
               </div>
-            ) : null}
-          </div>
-        </SettingsRow>
+            </div>
+          ) : null}
+        </div>
       </SettingsSectionBlock>
     </div>
   );

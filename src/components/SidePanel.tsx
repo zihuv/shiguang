@@ -42,17 +42,30 @@ interface SidePanelProps {
   width: number;
 }
 
-const SMART_COLLECTION_ITEMS: Array<{
-  id: SmartCollectionId;
-  label: string;
-  icon: typeof Library;
+const SMART_COLLECTION_GROUPS: Array<{
+  id: string;
+  items: Array<{
+    id: SmartCollectionId;
+    label: string;
+    icon: typeof Library;
+  }>;
 }> = [
-  { id: "all", label: "全部素材", icon: Library },
-  { id: "unclassified", label: "未分类", icon: FolderX },
-  { id: "untagged", label: "未标签", icon: Tag },
-  { id: "recent", label: "最近使用", icon: Clock3 },
-  { id: "random", label: "随机模式", icon: Shuffle },
-  { id: "similar", label: "重复/相似", icon: ScanSearch },
+  {
+    id: "library",
+    items: [
+      { id: "all", label: "全部素材", icon: Library },
+      { id: "unclassified", label: "未分类", icon: FolderX },
+      { id: "untagged", label: "未标签", icon: Tag },
+      { id: "recent", label: "最近使用", icon: Clock3 },
+    ],
+  },
+  {
+    id: "tools",
+    items: [
+      { id: "random", label: "随机模式", icon: Shuffle },
+      { id: "similar", label: "重复/相似", icon: ScanSearch },
+    ],
+  },
 ];
 
 const sidebarRowClass = "h-7 gap-1.5 rounded-lg px-1 py-0";
@@ -383,7 +396,7 @@ export default function SidePanel({ onCollapse, onOpenSettings, width }: SidePan
       <div className="app-sidebar-scroll min-h-0 flex-1 overflow-x-hidden">
         <div className="px-1 pb-0 pt-1.5">
           <div className="flex flex-col gap-0.5">
-            {SMART_COLLECTION_ITEMS.map((item) => {
+            {SMART_COLLECTION_GROUPS[0].items.map((item) => {
               const Icon = item.icon;
               const count = getSmartCollectionCount(item.id);
               const isActive =
@@ -408,6 +421,28 @@ export default function SidePanel({ onCollapse, onOpenSettings, width }: SidePan
                       {count}
                     </span>
                   )}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mx-2 my-2 h-px bg-black/[0.05] dark:bg-white/[0.06]" />
+
+          <div className="flex flex-col gap-0.5">
+            {SMART_COLLECTION_GROUPS[1].items.map((item) => {
+              const Icon = item.icon;
+              const isActive = currentView === "library" && activeSmartCollection === item.id;
+
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={navItemClass(isActive)}
+                  onClick={() => void selectSmartCollectionFromSidebar(item.id)}
+                >
+                  <span className={sidebarLeadingClass} aria-hidden="true" />
+                  <Icon className={sidebarIconClass} />
+                  <span className="flex-1 truncate text-left">{item.label}</span>
                 </button>
               );
             })}
@@ -443,6 +478,8 @@ export default function SidePanel({ onCollapse, onOpenSettings, width }: SidePan
             </button>
           </div>
         </div>
+
+        <div className="mx-3 my-2 h-px bg-black/[0.05] dark:bg-white/[0.06]" />
 
         <div className="pt-0">
           <FolderTree showAllFilesRow={false} showHeader />
