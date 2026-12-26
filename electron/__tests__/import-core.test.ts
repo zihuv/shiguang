@@ -33,7 +33,7 @@ describe("import core helpers", () => {
     writeFileSync(path.join(nested, ".DS_Store"), "");
 
     const collected = await collectFilesFromDirectoryWithRel(root);
-    collected.sort((a, b) => a.abs.localeCompare(b.abs));
+    collected.sort((a, b) => (a.abs < b.abs ? -1 : a.abs > b.abs ? 1 : 0));
 
     expect(collected).toEqual([
       { abs: path.join(root, "cover.jpg"), relDir: "" },

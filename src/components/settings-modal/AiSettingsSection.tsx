@@ -5,7 +5,7 @@ import type {
   VisualModelValidationResult,
 } from "@/services/desktop/files";
 import { useEffect, useState } from "react";
-import { Download, X } from "lucide-react";
+import { ChevronDown, Download, X } from "lucide-react";
 import { VISUAL_MODEL_DOWNLOAD_OPTIONS as MODEL_DOWNLOAD_OPTIONS } from "@/services/desktop/files";
 import { AI_METADATA_FIELDS } from "@/lib/aiMetadataDefaults";
 import { SUPPORTED_FGCLIP_MAX_PATCHES } from "@/shared/visual-search-config";
@@ -211,22 +211,41 @@ function AiMetadataPromptRow({
   onSetPrompt: (prompt: string) => void;
 }) {
   const label = AI_METADATA_FIELD_LABELS[field];
+  const [expanded, setExpanded] = useState(false);
 
   return (
-    <SettingsRow title={label} className="items-start md:items-start">
-      <div className="flex w-full min-w-0 flex-col gap-2 md:w-[min(32rem,52vw)]">
-        <div className="flex items-center justify-end">
-          <Switch checked={enabled} onCheckedChange={onSetEnabled} aria-label={`${label}分析`} />
-        </div>
-        <Textarea
-          value={prompt}
-          onChange={(event) => onSetPrompt(event.target.value)}
-          disabled={!enabled}
-          rows={field === "rating" ? 5 : 7}
-          className="min-h-[104px]"
-        />
+    <div className="rounded-xl px-3 py-2 transition-colors hover:bg-black/[0.025] dark:hover:bg-white/[0.035]">
+      <div className="flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={() => setExpanded((prev) => !prev)}
+          className="flex min-w-0 flex-1 items-center gap-2 text-left"
+          aria-expanded={expanded}
+        >
+          <ChevronDown
+            className={`h-3.5 w-3.5 shrink-0 text-gray-400 transition-transform ${
+              expanded ? "rotate-0" : "-rotate-90"
+            }`}
+          />
+          <span className="text-[13px] font-medium text-gray-900 dark:text-gray-100">{label}</span>
+          <span className="truncate text-[12px] text-gray-400 dark:text-gray-500">
+            {expanded ? "收起提示词" : "编辑提示词"}
+          </span>
+        </button>
+        <Switch checked={enabled} onCheckedChange={onSetEnabled} aria-label={`${label}分析`} />
       </div>
-    </SettingsRow>
+      {expanded ? (
+        <div className="mt-2.5 pl-5.5">
+          <Textarea
+            value={prompt}
+            onChange={(event) => onSetPrompt(event.target.value)}
+            disabled={!enabled}
+            rows={field === "rating" ? 4 : 6}
+            className="min-h-[88px] text-[12px] leading-5"
+          />
+        </div>
+      ) : null}
+    </div>
   );
 }
 

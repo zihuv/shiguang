@@ -1,32 +1,36 @@
 import { useCallback, useEffect, useRef, type DragEvent as ReactDragEvent } from "react";
+import { useLibraryQueryStore } from "@/stores/libraryQueryStore";
 import { useSelectionStore } from "@/stores/selectionStore";
 import { sendDesktop } from "@/services/desktop/core";
 
-function getInternalDragFileIds(fileId: number) {
-  return useSelectionStore.getState().beginInternalFileDrag(fileId);
+const POLL_INTERVAL_MS = 150;
+const DRAG_THRESHOLD_PX = 6;
+const DRAG_SAFETY_TIMEOUT_MS = 10_000;
+
+function findFolderIdUnderCursor(x: number, y: number): number | null {
+  let el = document.elementFromPoint(x, y);
+  while (el) {
+    const id = el.getAttribute?.("data-folder-id");
+    if (id) return Number(id);
+    el = el.parentElement;
+  }
+  return null;
 }
 
 export function useExternalFileDrag(fileId: number) {
+  const isDraggingInternal = useSelectionStore((state) => state.isDraggingInternal);
   const dragStartPosRef = useRef<{ x: number; y: number } | null>(null);
   const currentPointerRef = useRef<{ x: number; y: number } | null>(null);
   const targetFolderIdRef = useRef<number | null>(null);
 
+  const resetDragRefs = useCallback(() => {
+    targetFolderIdRef.current = null;
+    dragStartPosRef.current = null;
+    currentPointerRef.current = null;
+  }, []);
+
   useEffect(() => {
-    const { isDraggingInternal } = useSelectionStore.getState();
     if (!isDraggingInternal) return;
-
-    const POLL_INTERVAL_MS = 150;
-    const DRAG_THRESHOLD_PX = 6;
-
-    function findFolderIdUnderCursor(x: number, y: number): number | null {
-      let el = document.elementFromPoint(x, y);
-      while (el) {
-        const id = el.getAttribute?.("data-folder-id");
-        if (id) return Number(id);
-        el = el.parentElement;
-      }
-      return null;
-    }
 
     function isDragThresholdMet(x: number, y: number): boolean {
       const start = dragStartPosRef.current;
@@ -37,8 +41,8 @@ export function useExternalFileDrag(fileId: number) {
     function cleanup(moveToFolderId: number | null) {
       document.removeEventListener("pointermove", onPointerMove, true);
       document.removeEventListener("pointerup", onPointerUp, true);
-      if (pollTimer) clearInterval(pollTimer);
-      if (cleanupTimer) clearTimeout(cleanupTimer);
+      clearInterval(pollTimer);
+      clearTimeout(cleanupTimer);
 
       if (
         moveToFolderId != null &&
@@ -47,21 +51,17 @@ export function useExternalFileDrag(fileId: number) {
       ) {
         const { draggedFileIds } = useSelectionStore.getState();
         if (draggedFileIds.length > 0) {
-          import("@/stores/libraryQueryStore").then((mod) => {
-            const store = mod.useLibraryQueryStore.getState();
-            if (draggedFileIds.length > 1) {
-              store.moveFiles(draggedFileIds, moveToFolderId);
-            } else {
-              store.moveFile(draggedFileIds[0], moveToFolderId);
-            }
-          });
+          const store = useLibraryQueryStore.getState();
+          if (draggedFileIds.length > 1) {
+            store.moveFiles(draggedFileIds, moveToFolderId);
+          } else {
+            store.moveFile(draggedFileIds[0], moveToFolderId);
+          }
         }
       }
 
       useSelectionStore.getState().clearInternalFileDrag();
-      targetFolderIdRef.current = null;
-      dragStartPosRef.current = null;
-      currentPointerRef.current = null;
+      resetDragRefs();
     }
 
     function onPointerMove(e: PointerEvent) {
@@ -73,31 +73,30 @@ export function useExternalFileDrag(fileId: number) {
       cleanup(targetFolderIdRef.current);
     }
 
-    let pollTimer = setInterval(() => {
+    const pollTimer = setInterval(() => {
       const pos = currentPointerRef.current;
-      if (!pos) return;
-      if (!isDragThresholdMet(pos.x, pos.y)) return;
+      if (!pos || !isDragThresholdMet(pos.x, pos.y)) return;
       targetFolderIdRef.current = findFolderIdUnderCursor(pos.x, pos.y);
     }, POLL_INTERVAL_MS);
 
-    let cleanupTimer = setTimeout(() => cleanup(null), 10_000);
+    const cleanupTimer = setTimeout(() => cleanup(null), DRAG_SAFETY_TIMEOUT_MS);
 
     document.addEventListener("pointermove", onPointerMove, true);
     document.addEventListener("pointerup", onPointerUp, true);
 
     return () => {
-      if (pollTimer) clearInterval(pollTimer);
-      if (cleanupTimer) clearTimeout(cleanupTimer);
+      clearInterval(pollTimer);
+      clearTimeout(cleanupTimer);
       document.removeEventListener("pointermove", onPointerMove, true);
       document.removeEventListener("pointerup", onPointerUp, true);
     };
-  });
+  }, [isDraggingInternal, resetDragRefs]);
 
   const handleDragStart = useCallback(
     (event: ReactDragEvent<HTMLElement>) => {
       event.preventDefault();
       dragStartPosRef.current = { x: event.clientX, y: event.clientY };
-      const draggedFileIds = getInternalDragFileIds(fileId);
+      const draggedFileIds = useSelectionStore.getState().beginInternalFileDrag(fileId);
       sendDesktop("start_drag_files", { fileIds: draggedFileIds });
     },
     [fileId],
@@ -105,10 +104,8 @@ export function useExternalFileDrag(fileId: number) {
 
   const handleDragEnd = useCallback(() => {
     useSelectionStore.getState().clearInternalFileDrag();
-    targetFolderIdRef.current = null;
-    dragStartPosRef.current = null;
-    currentPointerRef.current = null;
-  }, []);
+    resetDragRefs();
+  }, [resetDragRefs]);
 
   return {
     dragHandleProps: {
