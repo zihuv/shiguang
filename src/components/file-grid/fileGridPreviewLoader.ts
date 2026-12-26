@@ -287,6 +287,19 @@ function flushThumbHashPrewarmQueue() {
   }
 }
 
+const resolvedThumbHashPlaceholderCache = new Map<string, string>();
+const MAX_RESOLVED_THUMBHASH_CACHE_SIZE = 2000;
+
+function cacheResolvedThumbHashPlaceholder(cacheKey: string, src: string) {
+  if (resolvedThumbHashPlaceholderCache.size >= MAX_RESOLVED_THUMBHASH_CACHE_SIZE) {
+    const oldestKey = resolvedThumbHashPlaceholderCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      resolvedThumbHashPlaceholderCache.delete(oldestKey);
+    }
+  }
+  resolvedThumbHashPlaceholderCache.set(cacheKey, src);
+}
+
 async function loadThumbHashPlaceholder(
   path: string,
   cacheKey: string,
@@ -294,7 +307,12 @@ async function loadThumbHashPlaceholder(
 ) {
   const directPlaceholder = getThumbHashPlaceholderSrc(thumbHash);
   if (directPlaceholder) {
+    cacheResolvedThumbHashPlaceholder(cacheKey, directPlaceholder);
     return directPlaceholder;
+  }
+
+  if (resolvedThumbHashPlaceholderCache.has(cacheKey)) {
+    return resolvedThumbHashPlaceholderCache.get(cacheKey) ?? "";
   }
 
   const pendingTask = pendingThumbHashPlaceholderTasks.get(cacheKey);
@@ -303,9 +321,14 @@ async function loadThumbHashPlaceholder(
   }
 
   const task = getOrCreateThumbHash(path)
-    .then((resolvedThumbHash) => getThumbHashPlaceholderSrc(resolvedThumbHash))
+    .then((resolvedThumbHash) => {
+      const placeholder = getThumbHashPlaceholderSrc(resolvedThumbHash);
+      cacheResolvedThumbHashPlaceholder(cacheKey, placeholder);
+      return placeholder;
+    })
     .catch((error) => {
       console.error("Failed to load thumb hash placeholder:", error);
+      cacheResolvedThumbHashPlaceholder(cacheKey, "");
       return "";
     })
     .finally(() => {
@@ -322,6 +345,10 @@ function scheduleThumbHashPlaceholderPrewarm(
   thumbHash: string | null | undefined,
 ) {
   if (getThumbHashPlaceholderSrc(thumbHash)) {
+    return;
+  }
+
+  if (resolvedThumbHashPlaceholderCache.has(cacheKey)) {
     return;
   }
 
@@ -602,7 +629,8 @@ export function useThumbHashPlaceholder(
     }
 
     let active = true;
-    void loadThumbHashPlaceholder(path, cacheKey, thumbHash).then((src) => {
+    const resolvedCacheKey = refreshVersion > 0 ? `${cacheKey}#r${refreshVersion}` : cacheKey;
+    void loadThumbHashPlaceholder(path, resolvedCacheKey, thumbHash).then((src) => {
       if (active && src) {
         setPlaceholderState({ cacheKey, src });
       }
