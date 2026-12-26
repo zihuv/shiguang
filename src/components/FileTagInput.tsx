@@ -55,7 +55,8 @@ export default function FileTagInput({ fileId, fileTags }: FileTagInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const addTagToFile = useLibraryQueryStore((state) => state.addTagToFile);
   const removeTagFromFile = useLibraryQueryStore((state) => state.removeTagFromFile);
-  const { flatTags, addTag } = useTagStore();
+  const flatTags = useTagStore((state) => state.flatTags);
+  const addTag = useTagStore((state) => state.addTag);
   const [tagInput, setTagInput] = useState("");
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [activeSuggestionIndex, setActiveSuggestionIndex] = useState(0);

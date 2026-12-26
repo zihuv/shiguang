@@ -18,5 +18,6 @@
     "extensions/shiguang-collector/**/*.{ts,tsx}",
     "*.{ts,js,cjs,mjs}"
   ],
-  "ignoreFiles": ["src/services/desktop/index.ts"]
+  "ignoreFiles": ["src/services/desktop/index.ts"],
+  "ignoreDependencies": ["docx-preview", "@types/chrome", "@wxt-dev/module-react"]
 }

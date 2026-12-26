@@ -150,7 +150,8 @@ export function FileGridToolbar({
   const imageQueryFile = useLibraryQueryStore((state) => state.imageQueryFile);
   const searchSimilarToFile = useLibraryQueryStore((state) => state.searchSimilarToFile);
   const clearImageQuery = useLibraryQueryStore((state) => state.clearImageQuery);
-  const { visualSearch, visualModelValidation } = useSettingsStore();
+  const visualSearch = useSettingsStore((state) => state.visualSearch);
+  const visualModelValidation = useSettingsStore((state) => state.visualModelValidation);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [isSearchDragOver, setIsSearchDragOver] = useState(false);
   const canUseAiSearch = Boolean(visualSearch.modelPath.trim() && visualModelValidation?.valid);

@@ -60,7 +60,7 @@ export default function ImagePreview() {
   const touchFileLastAccessed = useLibraryQueryStore((state) => state.touchFileLastAccessed);
   const deleteFile = useTrashStore((state) => state.deleteFile);
 
-  const { folders } = useFolderStore();
+  const folders = useFolderStore((state) => state.folders);
   const previewTrackpadZoomSpeed = useSettingsStore((state) => state.previewTrackpadZoomSpeed);
 
   const [imageTransform, setImageTransform] =

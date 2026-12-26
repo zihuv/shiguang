@@ -26,6 +26,33 @@ import { importBytes, normalizeImportExtension, runPostImportPipeline } from "./
 
 let collectorServer: FastifyInstance | null = null;
 const COLLECTOR_IMPORT_BODY_LIMIT_BYTES = 100 * 1024 * 1024;
+const ALLOWED_EXTENSION_PROTOCOLS = new Set([
+  "chrome-extension:",
+  "edge-extension:",
+  "moz-extension:",
+]);
+
+export function isAllowedCollectorOrigin(origin: string | undefined): boolean {
+  if (!origin) {
+    return true;
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(origin);
+  } catch {
+    return false;
+  }
+
+  if (ALLOWED_EXTENSION_PROTOCOLS.has(parsed.protocol)) {
+    return true;
+  }
+
+  return (
+    (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+    (parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost")
+  );
+}
 
 type CollectorFolderTargetPayload = {
   folder_id?: unknown;
@@ -168,7 +195,11 @@ function resolveCollectorTargetFolder(state: AppState, folderId: number | null):
 export async function startCollectorServer(state: AppState, getWindow: GetWindow): Promise<void> {
   if (collectorServer) return;
   const server = Fastify({ logger: false });
-  await server.register(cors, { origin: true });
+  await server.register(cors, {
+    origin: (origin, callback) => {
+      callback(null, isAllowedCollectorOrigin(origin));
+    },
+  });
   server.addContentTypeParser("*", { parseAs: "buffer" }, (_request, body, done) => {
     done(null, body);
   });
@@ -218,4 +249,11 @@ export async function startCollectorServer(state: AppState, getWindow: GetWindow
   });
   await server.listen({ host: "127.0.0.1", port: 7845 });
   collectorServer = server;
+}
+
+export async function stopCollectorServer(): Promise<void> {
+  if (!collectorServer) return;
+  const server = collectorServer;
+  collectorServer = null;
+  await server.close();
 }

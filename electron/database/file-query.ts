@@ -48,9 +48,11 @@ export function buildFileFilterWhere(db: Database.Database, filter: Record<strin
   }
 
   const fileTypes = Array.isArray(filter.file_types) ? filter.file_types.map(String) : [];
-  const extGroups = fileTypes.flatMap((type) => FILE_TYPE_EXTENSIONS[type] ?? []);
+  const extGroups = fileTypes.flatMap((type) =>
+    (FILE_TYPE_EXTENSIONS[type] ?? []).map((ext) => ext.toLowerCase()),
+  );
   if (extGroups.length) {
-    conditions.push(inArray(sql`LOWER(${filesTable.ext})`, extGroups));
+    conditions.push(inArray(filesTable.ext, extGroups));
   }
 
   const dateStart = String(filter.date_start ?? "").trim();

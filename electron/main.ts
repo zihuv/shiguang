@@ -8,6 +8,7 @@ import {
   requestLibrarySyncScan,
   startCollectorServer,
   startLibrarySyncService,
+  stopCollectorServer,
   wakeAutoVisualIndexing,
 } from "./commands";
 import { openDatabase } from "./database";
@@ -89,15 +90,37 @@ async function bootstrap(): Promise<void> {
   });
 }
 
-app.whenReady().then(() => {
-  void bootstrap().catch((error) => {
-    log.error("Failed to start app", error);
-    app.quit();
+const hasSingleInstanceLock = app.requestSingleInstanceLock();
+if (!hasSingleInstanceLock) {
+  app.quit();
+} else {
+  app.on("second-instance", () => {
+    void windowManager.showMainWindow().catch((error) => {
+      log.error("Failed to focus main window on second instance", error);
+    });
   });
-});
+
+  app.whenReady().then(() => {
+    void bootstrap().catch((error) => {
+      log.error("Failed to start app", error);
+      app.quit();
+    });
+  });
+}
 
 app.on("before-quit", () => {
   windowManager.prepareForQuit();
+  void stopCollectorServer().catch((error) => {
+    log.warn("Failed to stop collector server", error);
+  });
+  if (appState) {
+    try {
+      appState.db.close();
+    } catch (error) {
+      log.warn("Failed to close database", error);
+    }
+    appState = null;
+  }
 });
 
 app.on("activate", () => {

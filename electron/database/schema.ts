@@ -74,19 +74,6 @@ export const files = sqliteTable(
     index("idx_files_ext").on(table.ext),
     uniqueIndex("idx_files_normalized_path").on(table.normalizedPath),
     index("idx_files_folder_id").on(table.folderId),
-    index("idx_files_active_order").on(
-      table.deletedAt,
-      table.missingAt,
-      sql`${table.importedAt} DESC`,
-      table.id,
-    ),
-    index("idx_files_folder_active_order").on(
-      table.folderId,
-      table.deletedAt,
-      table.missingAt,
-      sql`${table.importedAt} DESC`,
-      table.id,
-    ),
     index("idx_files_active_imported")
       .on(sql`${table.importedAt} DESC`, table.id)
       .where(and(isNull(table.deletedAt), isNull(table.missingAt))!),

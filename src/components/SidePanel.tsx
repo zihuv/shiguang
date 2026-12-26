@@ -83,7 +83,10 @@ export default function SidePanel({ onCollapse, onOpenSettings, width }: SidePan
   const selectedFolderId = useFolderStore((state) => state.selectedFolderId);
   const importFiles = useImportStore((state) => state.importFiles);
   const importTask = useImportStore((state) => state.importTask);
-  const { indexPaths, recentIndexPaths, rebuildIndex, switchIndexPath } = useSettingsStore();
+  const indexPaths = useSettingsStore((state) => state.indexPaths);
+  const recentIndexPaths = useSettingsStore((state) => state.recentIndexPaths);
+  const rebuildIndex = useSettingsStore((state) => state.rebuildIndex);
+  const switchIndexPath = useSettingsStore((state) => state.switchIndexPath);
   const tagCount = useTagStore((state) => state.flatTags.length);
   const trashCount = useTrashStore((state) => state.trashCount);
   const smartStats = useSmartCollectionStore((state) => state.stats);

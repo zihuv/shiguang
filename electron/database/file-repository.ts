@@ -673,7 +673,7 @@ export function updateFileBasicInfo(db: Database.Database, input: UpsertFileInpu
     .update(filesTable)
     .set({
       name: input.name,
-      ext: input.ext,
+      ext: input.ext.toLowerCase(),
       size: input.size,
       width: input.width,
       height: input.height,

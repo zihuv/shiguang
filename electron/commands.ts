@@ -33,7 +33,7 @@ function summarizeArgs(args: Record<string, unknown>): string {
   return JSON.stringify(summary);
 }
 
-export { startCollectorServer } from "./commands/collector-server";
+export { startCollectorServer, stopCollectorServer } from "./commands/collector-server";
 export { requestLibrarySyncScan, startLibrarySyncService } from "./commands/library-sync-service";
 export { ensureDeletedFolderHoldingDir } from "./commands/trash-file-service";
 export { wakeAutoVisualIndexing } from "./commands/visual-ai-service";

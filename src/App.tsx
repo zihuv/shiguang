@@ -45,11 +45,13 @@ function App() {
   const bootstrapError = useBootstrapStore((state) => state.bootstrapError);
   const theme = useSettingsStore((state) => state.theme);
 
-  const { importBinaryImages, importFiles } = useImportStore();
+  const importBinaryImages = useImportStore((state) => state.importBinaryImages);
+  const importFiles = useImportStore((state) => state.importFiles);
   const previewMode = usePreviewStore((state) => state.previewMode);
   const closePreview = usePreviewStore((state) => state.closePreview);
   const files = useLibraryQueryStore((state) => state.files);
-  const { dragOverFolderId, setDragOverFolderId } = useFolderStore();
+  const dragOverFolderId = useFolderStore((state) => state.dragOverFolderId);
+  const setDragOverFolderId = useFolderStore((state) => state.setDragOverFolderId);
   const isDraggingInternal = useSelectionStore((state) => state.isDraggingInternal);
   const clearSelection = useSelectionStore((state) => state.clearSelection);
   const setSelectedFile = useSelectionStore((state) => state.setSelectedFile);

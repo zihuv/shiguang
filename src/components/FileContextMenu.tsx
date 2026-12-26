@@ -75,7 +75,7 @@ export default function FileContextMenu({ file, children }: FileContextMenuProps
   const startBatchAnalyze = useAiBatchAnalyzeStore((state) => state.startBatchAnalyze);
   const moveFiles = useLibraryQueryStore((state) => state.moveFiles);
   const copyFiles = useLibraryQueryStore((state) => state.copyFiles);
-  const { folders } = useFolderStore();
+  const folders = useFolderStore((state) => state.folders);
   const [frozenFileIds, setFrozenFileIds] = useState<number[] | null>(null);
   const [batchAnalyzeDialog, setBatchAnalyzeDialog] = useState<BatchAnalyzeDialogState | null>(
     null,

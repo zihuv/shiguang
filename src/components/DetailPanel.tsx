@@ -63,7 +63,8 @@ function getFolderDisplayPath(folders: FolderNode[], folderId: number): string |
 
 export default function DetailPanel({ width }: DetailPanelProps) {
   const selectedFile = useSelectionStore((state) => state.selectedFile);
-  const { folders, selectedFolderId } = useFolderStore();
+  const folders = useFolderStore((state) => state.folders);
+  const selectedFolderId = useFolderStore((state) => state.selectedFolderId);
 
   // Find the selected folder
   const selectedFolder = selectedFolderId ? findFolderById(folders, selectedFolderId) : null;
@@ -109,7 +110,7 @@ export default function DetailPanel({ width }: DetailPanelProps) {
 }
 
 function FolderDetailPanel({ folder, width }: { folder: FolderNode; width: number }) {
-  const { folders } = useFolderStore();
+  const folders = useFolderStore((state) => state.folders);
   const folderDisplayPath = getFolderDisplayPath(folders, folder.id) ?? folder.name;
   const [folderSize, setFolderSize] = useState<number | null>(null);
 
@@ -184,7 +185,7 @@ function FolderDetailPanel({ folder, width }: { folder: FolderNode; width: numbe
 function FileDetailPanel({ file, width }: { file: FileItem; width: number }) {
   const updateFileMetadata = useLibraryQueryStore((state) => state.updateFileMetadata);
   const updateFileName = useLibraryQueryStore((state) => state.updateFileName);
-  const { folders } = useFolderStore();
+  const folders = useFolderStore((state) => state.folders);
 
   // Find folder by file's folderId
   const folder = file.folderId ? findFolderById(folders, file.folderId) : null;

@@ -24,8 +24,17 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Format check
+        run: npm run fmt:check
+
       - name: Lint
         run: npm run lint
+
+      - name: Knip
+        run: npm run knip
+
+      - name: DB migration check
+        run: npm run db:check
 
       - name: Test
         run: npm test

@@ -17,11 +17,48 @@ const BASE_HEADERS = {
 };
 
 const STATE_RE = /__INITIAL_STATE__\s*=\s*(.*?)<\/script>/s;
-const URL_RE = /https?:\/\/[^\s\u3000]+/g;
+const URL_RE = /https?:\/\/[A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]+/g;
 const TRAILING_PUNCT_RE = /[,.;:!?)\]}>"'，。；：！？、）】》」』”’]+$/;
 const ORIGINAL_HOST = "https://sns-na-i1.xhscdn.com/";
 const FETCH_TIMEOUT_MS = 25_000;
 const NOTE_DELAY_MS = 800;
+const MAX_IMAGE_DOWNLOAD_BYTES = 50 * 1024 * 1024;
+const IMAGE_DOWNLOAD_CONCURRENCY = 3;
+
+function isAllowedHostname(hostname: string, domains: readonly string[]): boolean {
+  const normalized = hostname.toLowerCase();
+  return domains.some((domain) => normalized === domain || normalized.endsWith(`.${domain}`));
+}
+
+export function isAllowedXhsPageUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return false;
+    }
+    return isAllowedHostname(parsed.hostname, ["xhslink.com", "xiaohongshu.com"]);
+  } catch {
+    return false;
+  }
+}
+
+export function isAllowedXhsImageUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return false;
+    }
+    return isAllowedHostname(parsed.hostname, ["xhscdn.com", "xiaohongshu.com"]);
+  } catch {
+    return false;
+  }
+}
+
+export function replaceUndefinedOutsideStrings(rawJson: string): string {
+  return rawJson.replace(/"(?:\\.|[^"\\])*"|\bundefined\b/g, (match) =>
+    match === "undefined" ? "null" : match,
+  );
+}
 
 export type XhsNoteStatus = "ok" | "partial" | "blocked" | "login" | "no_note" | "error";
 
@@ -70,7 +107,7 @@ export function extractXhsLinks(text: string): string[] {
   const matches = text.matchAll(URL_RE);
   for (const match of matches) {
     const cleaned = match[0].replace(TRAILING_PUNCT_RE, "");
-    if (!cleaned.includes("xhslink.") && !cleaned.includes("xiaohongshu.com/")) {
+    if (!isAllowedXhsPageUrl(cleaned)) {
       continue;
     }
     if (!seen.has(cleaned)) {
@@ -144,6 +181,49 @@ function buildImageCandidateUrls(image: XhsImageEntry): string[] {
   return candidates;
 }
 
+async function readResponseBytesWithLimit(
+  response: Response,
+  maxBytes: number,
+): Promise<Buffer | null> {
+  const contentLengthHeader = response.headers.get("content-length");
+  if (contentLengthHeader) {
+    const declaredLength = Number(contentLengthHeader);
+    if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+      return null;
+    }
+  }
+
+  if (!response.body) {
+    const buffer = Buffer.from(await response.arrayBuffer());
+    return buffer.length > 0 && buffer.length <= maxBytes ? buffer : null;
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {});
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  if (total === 0) {
+    return null;
+  }
+  return Buffer.concat(chunks, total);
+}
+
 async function downloadFirstAvailableImage(
   candidates: string[],
 ): Promise<{ bytes: Buffer; contentType: string } | null> {
@@ -153,12 +233,17 @@ async function downloadFirstAvailableImage(
     Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
   };
   for (const url of candidates) {
+    if (!isAllowedXhsImageUrl(url)) {
+      continue;
+    }
     try {
       const response = await fetchWithTimeout(url, headers);
       if (!response.ok) continue;
-      const arrayBuffer = await response.arrayBuffer();
-      const bytes = Buffer.from(arrayBuffer);
-      if (bytes.length === 0) continue;
+      if (response.url && !isAllowedXhsImageUrl(response.url)) {
+        continue;
+      }
+      const bytes = await readResponseBytesWithLimit(response, MAX_IMAGE_DOWNLOAD_BYTES);
+      if (!bytes) continue;
       return {
         bytes,
         contentType: response.headers.get("content-type") ?? "",
@@ -168,6 +253,27 @@ async function downloadFirstAvailableImage(
     }
   }
   return null;
+}
+
+async function mapWithConcurrency<T, R>(
+  items: T[],
+  concurrency: number,
+  worker: (item: T, index: number) => Promise<R>,
+): Promise<R[]> {
+  const results: R[] = [];
+  let nextIndex = 0;
+
+  const run = async (): Promise<void> => {
+    while (nextIndex < items.length) {
+      const current = nextIndex;
+      nextIndex += 1;
+      results[current] = await worker(items[current], current);
+    }
+  };
+
+  const workerCount = Math.min(concurrency, items.length);
+  await Promise.all(Array.from({ length: workerCount }, () => run()));
+  return results;
 }
 
 async function fetchNoteAnonymously(
@@ -188,6 +294,9 @@ async function fetchNoteAnonymously(
   }
 
   const finalUrl = response.url || shortUrl;
+  if (!isAllowedXhsPageUrl(finalUrl)) {
+    return { ok: false, status: "error", reason: "重定向目标不在允许的小红书域名内" };
+  }
   if (finalUrl.includes("/404/sec_")) {
     return { ok: false, status: "blocked", reason: "需在小红书 App 重新复制分享链接" };
   }
@@ -206,7 +315,7 @@ async function fetchNoteAnonymously(
 
   let parsed: { noteData?: { data?: { noteData?: XhsNoteData } } };
   try {
-    const jsonText = stateMatch[1].trim().replace(/\bundefined\b/g, "null");
+    const jsonText = replaceUndefinedOutsideStrings(stateMatch[1].trim());
     parsed = JSON.parse(jsonText) as { noteData?: { data?: { noteData?: XhsNoteData } } };
   } catch {
     return { ok: false, status: "no_note", reason: "笔记数据解析失败" };
@@ -287,14 +396,19 @@ export async function importXhsLinks(
     let noteImported = 0;
     let noteFailed = 0;
 
-    for (const image of images) {
-      const candidates = buildImageCandidateUrls(image);
-      if (candidates.length === 0) {
-        noteFailed += 1;
-        continue;
-      }
+    const downloadedImages = await mapWithConcurrency(
+      images,
+      IMAGE_DOWNLOAD_CONCURRENCY,
+      async (image) => {
+        const candidates = buildImageCandidateUrls(image);
+        if (candidates.length === 0) {
+          return null;
+        }
+        return downloadFirstAvailableImage(candidates);
+      },
+    );
 
-      const downloaded = await downloadFirstAvailableImage(candidates);
+    for (const downloaded of downloadedImages) {
       if (!downloaded) {
         noteFailed += 1;
         continue;

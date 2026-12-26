@@ -76,27 +76,25 @@ export function FolderItem({
   registerKeyboardItem,
   registerItem,
 }: FolderItemProps) {
-  const {
-    folders,
-    selectedFolderId,
-    expandedFolderIds,
-    toggleFolder,
-    moveFolder,
-    reorderFolders,
-    uniqueContextId,
-    dragOverFolderId,
-    setDragOverFolderId,
-  } = useFolderStore();
+  const folders = useFolderStore((state) => state.folders);
+  const selectedFolderId = useFolderStore((state) => state.selectedFolderId);
+  const isExpanded = useFolderStore((state) => state.expandedFolderIds.includes(folder.id));
+  const toggleFolder = useFolderStore((state) => state.toggleFolder);
+  const moveFolder = useFolderStore((state) => state.moveFolder);
+  const reorderFolders = useFolderStore((state) => state.reorderFolders);
+  const uniqueContextId = useFolderStore((state) => state.uniqueContextId);
+  const isExternalDragTarget = useFolderStore((state) => state.dragOverFolderId === folder.id);
+  const setDragOverFolderId = useFolderStore((state) => state.setDragOverFolderId);
+  const setAddingSubfolder = useFolderStore((state) => state.setAddingSubfolder);
+  const setEditingFolder = useFolderStore((state) => state.setEditingFolder);
+  const setDeleteConfirm = useFolderStore((state) => state.setDeleteConfirm);
   const currentView = useNavigationStore((state) => state.currentView);
   const importFiles = useImportStore((state) => state.importFiles);
-  const { setAddingSubfolder, setEditingFolder, setDeleteConfirm } = useFolderStore();
   const browserCollectionIconId = useSettingsStore((state) => state.browserCollectionIconId);
   const setBrowserCollectionIconId = useSettingsStore((state) => state.setBrowserCollectionIconId);
-  const isExpanded = expandedFolderIds.includes(folder.id);
   const isSelected = currentView === "library" && selectedFolderId === folder.id;
   const hasChildren = folder.children && folder.children.length > 0;
   const isBeingDragged = activeId === folder.id;
-  const isExternalDragTarget = dragOverFolderId === folder.id;
   const folderRowPaddingLeft = depth * 18 + 4;
   const isBrowserCollectionFolder = folder.name === BROWSER_COLLECTION_FOLDER_NAME;
   const browserCollectionIcon = getBrowserCollectionIconOption(browserCollectionIconId);
@@ -285,7 +283,7 @@ export function FolderItem({
     event.preventDefault();
     event.stopPropagation();
     event.dataTransfer.dropEffect = isInternalFileDrag(event) ? "move" : "copy";
-    if (dragOverFolderId !== folder.id) {
+    if (useFolderStore.getState().dragOverFolderId !== folder.id) {
       setDragOverFolderId(folder.id);
     }
   };
@@ -300,7 +298,7 @@ export function FolderItem({
       return;
     }
 
-    if (dragOverFolderId === folder.id) {
+    if (useFolderStore.getState().dragOverFolderId === folder.id) {
       setDragOverFolderId(null);
     }
   };
