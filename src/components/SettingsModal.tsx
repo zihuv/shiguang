@@ -332,12 +332,12 @@ export default function SettingsModal({ open, onClose }: SettingsModalProps) {
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="flex h-[42rem] max-h-[86vh] w-[62rem] max-w-[92vw] flex-col overflow-hidden border-transparent bg-[var(--app-surface)] p-0 shadow-[var(--app-shadow)]">
+      <DialogContent className="flex h-[38rem] max-h-[84vh] w-[54rem] max-w-[92vw] flex-col overflow-hidden border-black/[0.06] bg-[var(--app-surface)] p-0 shadow-[var(--app-shadow)] dark:border-white/[0.08]">
         <DialogHeader className="shrink-0">
           <div className="px-5 pb-2 pt-4">
-            <DialogTitle className="text-[15px] font-semibold tracking-[-0.01em]">设置</DialogTitle>
+            <DialogTitle className="text-[14px] font-semibold tracking-[-0.01em]">设置</DialogTitle>
             <DialogDescription className="sr-only">
-              管理索引目录、界面外观、AI 能力与快捷键设置。
+              管理素材库、外观、AI 与快捷键。
             </DialogDescription>
           </div>
         </DialogHeader>

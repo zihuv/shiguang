@@ -29,7 +29,7 @@ const INFO_TOKEN_FIELDS: LibraryVisibleField[] = ["ext", "size", "dimensions"];
 const FILE_CARD_BASE_CLASS =
   "file-card group relative flex cursor-pointer flex-col transition-colors duration-75";
 const FILE_CARD_PREVIEW_CLASS =
-  "relative overflow-hidden rounded-[16px] transition-colors duration-75";
+  "relative overflow-hidden rounded-[10px] bg-black/[0.03] ring-1 ring-inset ring-black/[0.05] transition-all duration-150 group-hover:ring-black/[0.12] dark:bg-white/[0.03] dark:ring-white/[0.06] dark:group-hover:ring-white/[0.14]";
 const FILE_CARD_NAME_CLASS =
   "app-text-clamp-2 break-all text-[12px] font-medium leading-[1.35] text-gray-800 dark:text-gray-100";
 const FILE_CARD_META_CLASS = "truncate text-[11px] leading-4 text-gray-500 dark:text-gray-400";
@@ -209,7 +209,10 @@ export function FileCard({
               <PreviewImage
                 src={imagePreviewSrc}
                 alt={file.name}
-                className="absolute inset-0 h-full w-full object-contain"
+                className={cn(
+                  "absolute inset-0 h-full w-full",
+                  isVideo ? "object-cover" : "object-contain",
+                )}
                 onError={() => setImageError(true)}
               />
             ) : !showLoadingPreview ? (
@@ -217,7 +220,7 @@ export function FileCard({
             ) : null}
             {isVideo && <VideoPlayBadge className="absolute inset-0" />}
           </div>
-          <div className={cn("flex min-h-0 flex-col px-0.5 pb-0.5 pt-1", showTags && "flex-1")}>
+          <div className={cn("flex min-h-0 flex-col px-0.5 pb-0.5 pt-1.5", showTags && "flex-1")}>
             {showName && <p className={FILE_CARD_NAME_CLASS}>{getNameWithoutExt(file.name)}</p>}
             {metaTokens.length > 0 && (
               <p className={cn(FILE_CARD_META_CLASS, showName && "mt-0.5")}>
@@ -359,7 +362,10 @@ export function AdaptiveFileCard({
               <PreviewImage
                 src={imagePreviewSrc}
                 alt={file.name}
-                className="absolute inset-0 h-full w-full object-contain"
+                className={cn(
+                  "absolute inset-0 h-full w-full",
+                  isVideo ? "object-cover" : "object-contain",
+                )}
                 onError={() => setImageError(true)}
               />
             ) : !showLoadingPreview ? (
@@ -367,7 +373,7 @@ export function AdaptiveFileCard({
             ) : null}
             {isVideo && <VideoPlayBadge className="absolute inset-0" />}
           </div>
-          <div className="flex min-h-0 flex-col px-0.5 pb-0.5 pt-1">
+          <div className="flex min-h-0 flex-col px-0.5 pb-0.5 pt-1.5">
             {showName && <p className={FILE_CARD_NAME_CLASS}>{getNameWithoutExt(file.name)}</p>}
             {metaTokens.length > 0 && (
               <p className={cn(FILE_CARD_META_CLASS, showName && "mt-0.5")}>

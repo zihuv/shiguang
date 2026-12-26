@@ -351,26 +351,21 @@ export function AiSettingsSection({
   return (
     <div className="flex flex-col gap-7">
       <SettingsSectionBlock title="AI 元数据">
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_18rem]">
-          <AiConfigCard
-            target="metadata"
-            endpointTarget="metadata"
-            modelLabel="多模态模型"
-            modelPlaceholder="gpt-4.1-mini"
-            config={aiConfig.metadata}
-            isTesting={testingTargets.metadata}
-            onSetField={onSetAiConfigField}
-            onTest={onTestAiEndpoint}
-          />
-
-          <div className="flex flex-col gap-1 xl:pt-8">
-            <FeatureToggle
-              title="导入后自动分析"
-              enabled={autoAnalyzeOnImport}
-              onChange={onSetAutoAnalyzeOnImport}
-            />
-          </div>
-        </div>
+        <AiConfigCard
+          target="metadata"
+          endpointTarget="metadata"
+          modelLabel="多模态模型"
+          modelPlaceholder="gpt-4.1-mini"
+          config={aiConfig.metadata}
+          isTesting={testingTargets.metadata}
+          onSetField={onSetAiConfigField}
+          onTest={onTestAiEndpoint}
+        />
+        <FeatureToggle
+          title="导入后自动分析"
+          enabled={autoAnalyzeOnImport}
+          onChange={onSetAutoAnalyzeOnImport}
+        />
         <div className="flex flex-col gap-1">
           {AI_METADATA_FIELDS.map((field) => (
             <AiMetadataPromptRow
@@ -398,7 +393,7 @@ export function AiSettingsSection({
         />
 
         <SettingsRow title="模型目录" className="items-start md:items-start">
-          <div className="flex w-full flex-col gap-2 xl:w-[34rem]">
+          <div className="flex w-full flex-col gap-2 xl:w-[28rem]">
             <Input
               id="visual-search-model-path"
               value={visualSearch.modelPath}
@@ -432,22 +427,18 @@ export function AiSettingsSection({
         <SettingsRow
           title="模型下载"
           detail={
-            <span className="whitespace-nowrap">
-              本下载服务由{" "}
-              <a
-                href="https://hf-mirror.com/"
-                target="_blank"
-                rel="noreferrer"
-                className="text-gray-700 underline decoration-gray-300 underline-offset-2 hover:text-gray-950 dark:text-gray-300 dark:decoration-gray-600 dark:hover:text-white"
-              >
-                https://hf-mirror.com/
-              </a>{" "}
-              提供
-            </span>
+            <a
+              href="https://hf-mirror.com/"
+              target="_blank"
+              rel="noreferrer"
+              className="text-gray-500 underline decoration-gray-300 underline-offset-2 hover:text-gray-800 dark:text-gray-400 dark:decoration-gray-600 dark:hover:text-gray-200"
+            >
+              hf-mirror.com
+            </a>
           }
           className="items-start md:items-start"
         >
-          <div className="flex w-full flex-col items-stretch gap-3 xl:w-[34rem]">
+          <div className="flex w-full flex-col items-stretch gap-3 xl:w-[28rem]">
             <div className="flex flex-wrap items-center justify-end gap-2">
               <Select
                 value={selectedDownloadRepoId}
