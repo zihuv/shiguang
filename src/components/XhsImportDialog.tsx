@@ -58,25 +58,20 @@ export default function XhsImportDialog({ open, onClose }: XhsImportDialogProps)
   const loadSmartStats = useSmartCollectionStore((state) => state.loadStats);
 
   const [text, setText] = useState("");
-  const [targetFolderValue, setTargetFolderValue] = useState<string>(DEFAULT_FOLDER_VALUE);
+  const [targetFolderValue, setTargetFolderValue] = useState<string>(() =>
+    selectedFolderId !== null ? String(selectedFolderId) : DEFAULT_FOLDER_VALUE,
+  );
   const [isImporting, setIsImporting] = useState(false);
   const [result, setResult] = useState<DesktopCommandResult<"import_xhs_links"> | null>(null);
 
   const flatFolders = useMemo(() => flattenFolders(folders), [folders]);
   const detectedCount = useMemo(() => countDetectedLinks(text), [text]);
 
-  const effectiveFolderValue =
-    targetFolderValue !== DEFAULT_FOLDER_VALUE
-      ? targetFolderValue
-      : selectedFolderId !== null
-        ? String(selectedFolderId)
-        : DEFAULT_FOLDER_VALUE;
-
   const selectedFolderLabel = useMemo(() => {
-    if (effectiveFolderValue === DEFAULT_FOLDER_VALUE) return "浏览器采集（默认）";
-    const found = flatFolders.find((item) => String(item.id) === effectiveFolderValue);
+    if (targetFolderValue === DEFAULT_FOLDER_VALUE) return "浏览器采集（默认）";
+    const found = flatFolders.find((item) => String(item.id) === targetFolderValue);
     return found?.name ?? "浏览器采集（默认）";
-  }, [effectiveFolderValue, flatFolders]);
+  }, [targetFolderValue, flatFolders]);
 
   const handleClose = () => {
     if (isImporting) return;
@@ -89,7 +84,7 @@ export default function XhsImportDialog({ open, onClose }: XhsImportDialogProps)
     setResult(null);
     try {
       const folderId =
-        effectiveFolderValue === DEFAULT_FOLDER_VALUE ? null : Number(effectiveFolderValue);
+        targetFolderValue === DEFAULT_FOLDER_VALUE ? null : Number(targetFolderValue);
       const summary = await importXhsLinks(text, folderId);
       setResult(summary);
       await Promise.all([loadFolders(), loadSmartStats(), runCurrentQuery(null)]);
@@ -154,7 +149,7 @@ export default function XhsImportDialog({ open, onClose }: XhsImportDialogProps)
           <div className="flex items-center justify-between gap-3">
             <span className="text-[12px] text-gray-600 dark:text-gray-400">保存到</span>
             <Select
-              value={effectiveFolderValue}
+              value={targetFolderValue}
               displayValue={selectedFolderLabel}
               onValueChange={setTargetFolderValue}
               className="w-56"
