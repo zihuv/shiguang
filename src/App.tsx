@@ -13,8 +13,6 @@ import FileGrid from "@/components/FileGrid";
 import DetailPanel from "@/components/DetailPanel";
 import DragPreview from "@/components/DragPreview";
 import AppStartupScreen from "@/components/AppStartupScreen";
-import TagPanel from "@/components/TagPanel";
-import TrashPanel from "@/components/TrashPanel";
 import TaskProgressTray from "@/components/TaskProgressTray";
 import { PanelResizeHandle, PanelRestoreToggle } from "@/components/app-shell/PanelControls";
 import { WindowControls } from "@/components/app-shell/WindowControls";
@@ -30,6 +28,8 @@ import { useNavigationStore } from "@/stores/navigationStore";
 
 const ImagePreview = lazy(() => import("@/components/ImagePreview"));
 const SettingsModal = lazy(() => import("@/components/SettingsModal"));
+const TagPanel = lazy(() => import("@/components/TagPanel"));
+const TrashPanel = lazy(() => import("@/components/TrashPanel"));
 
 const isMacPlatform =
   typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/i.test(navigator.platform);
@@ -198,9 +198,9 @@ function App() {
           }`}
         >
           {currentView === "library" ? <FileGrid /> : null}
-          {currentView === "tags" ? <TagPanel /> : null}
-          {currentView === "trash" ? <TrashPanel /> : null}
           <Suspense fallback={null}>
+            {currentView === "tags" ? <TagPanel /> : null}
+            {currentView === "trash" ? <TrashPanel /> : null}
             {showsLibraryView && previewMode ? (
               <div className="absolute inset-0 z-20">
                 <ImagePreview />

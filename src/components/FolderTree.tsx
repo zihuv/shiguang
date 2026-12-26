@@ -216,7 +216,6 @@ export default function FolderTree({ showHeader = true, showAllFilesRow = true }
   const applySortDrop = useCallback(
     (activeFolderId: number, targetId: number, insertBefore: boolean) => {
       if (isDescendant(folders, activeFolderId, targetId)) {
-        console.log("Cannot drag parent into its own child (circular reference)");
         return;
       }
 

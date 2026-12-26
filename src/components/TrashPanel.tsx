@@ -364,7 +364,7 @@ export default function TrashPanel() {
   return (
     <>
       <div className="flex h-full min-h-0 flex-col bg-white dark:bg-dark-bg">
-        <div className="flex items-center justify-between gap-4 px-5 py-4">
+        <div className="app-drag-region flex items-center justify-between gap-4 px-5 py-4">
           <div className="flex min-w-0 items-baseline gap-2">
             <h2 className="text-[16px] font-semibold text-gray-900 dark:text-gray-100">回收站</h2>
             <span className="text-[12px] text-gray-400 dark:text-gray-500">
@@ -373,7 +373,7 @@ export default function TrashPanel() {
           </div>
 
           {trashItems.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="app-no-drag flex flex-wrap items-center gap-2">
               <Button variant="ghost" onClick={handleSelectAll}>
                 {selectedKeys.length === trashItems.length ? "取消全选" : "全选"}
               </Button>

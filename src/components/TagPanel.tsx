@@ -1,12 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { monitorForElements } from "@atlaskit/pragmatic-drag-and-drop/element/adapter";
-import { extractClosestEdge } from "@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge";
+import { useMemo, useState } from "react";
+import { FolderPlus, Pencil, Plus, Search, Tag as TagIcon, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import {
-  buildVisibleTreeItems,
-  useTreeKeyboardNavigation,
-} from "@/hooks/useTreeKeyboardNavigation";
 import {
   Dialog,
   DialogContent,
@@ -14,45 +9,116 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/Dialog";
-import { TagItem } from "@/components/tag-panel/TagTreeItem";
-import {
-  TAG_COLORS,
-  filterTagTree,
-  findTagById,
-  findTagParentId,
-  findTagSiblings,
-  type DragPosition,
-} from "@/components/tag-panel/tagTreeUtils";
-import { requestFocusFirstFile } from "@/lib/libraryNavigation";
-import {
-  appPanelClass,
-  appPanelHeaderClass,
-  appPanelMetaClass,
-  appPanelTitleClass,
-  appTreeRowClass,
-} from "@/lib/ui";
+import { TAG_COLORS, filterTagTree } from "@/components/tag-panel/tagTreeUtils";
+import { appPanelClass, appPanelHeaderClass, appPanelMetaClass } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { useFilterStore } from "@/stores/filterStore";
 import { useFolderStore } from "@/stores/folderStore";
 import { useLibraryQueryStore } from "@/stores/libraryQueryStore";
 import { useNavigationStore } from "@/stores/navigationStore";
 import { collectTagIds, flattenTagTree, type Tag, useTagStore } from "@/stores/tagStore";
-import { Plus, Search, Tag as TagIcon } from "lucide-react";
+
+function TagChip({
+  tag,
+  onOpenFiles,
+  onEdit,
+  onAddChild,
+  onDelete,
+}: {
+  tag: Tag;
+  onOpenFiles: (tag: Tag) => void;
+  onEdit: (tag: Tag) => void;
+  onAddChild: (tag: Tag) => void;
+  onDelete: (tag: Tag) => void;
+}) {
+  return (
+    <div
+      className={cn(
+        "group relative inline-flex h-8 max-w-full items-center gap-2 rounded-lg bg-black/[0.04] pl-2.5 pr-2 text-[13px] text-gray-800 transition-colors",
+        "hover:bg-black/[0.075] dark:bg-white/[0.06] dark:text-gray-200 dark:hover:bg-white/[0.1]",
+      )}
+    >
+      <button
+        type="button"
+        onClick={() => onOpenFiles(tag)}
+        className="flex min-w-0 items-center gap-2 text-left"
+        title={`查看「${tag.name}」的素材`}
+      >
+        <span
+          className="size-2.5 flex-shrink-0 rounded-full"
+          style={{ backgroundColor: tag.color }}
+        />
+        <span className="truncate font-medium">{tag.name}</span>
+        {tag.count > 0 ? (
+          <span className="rounded bg-black/[0.06] px-1.5 py-0.5 text-[10px] font-medium tabular-nums leading-none text-gray-500 dark:bg-white/[0.08] dark:text-gray-400">
+            {tag.count}
+          </span>
+        ) : null}
+      </button>
+
+      <div className="flex w-0 items-center gap-0.5 overflow-hidden opacity-0 transition-all duration-150 group-hover:w-auto group-hover:pl-0.5 group-hover:opacity-100">
+        <button
+          type="button"
+          onClick={() => onAddChild(tag)}
+          className="inline-flex size-5 items-center justify-center rounded text-gray-400 transition-colors hover:bg-black/[0.08] hover:text-gray-700 dark:hover:bg-white/[0.12] dark:hover:text-gray-100"
+          title="添加子标签"
+          aria-label={`为 ${tag.name} 添加子标签`}
+        >
+          <FolderPlus className="h-3 w-3" />
+        </button>
+        <button
+          type="button"
+          onClick={() => onEdit(tag)}
+          className="inline-flex size-5 items-center justify-center rounded text-gray-400 transition-colors hover:bg-black/[0.08] hover:text-gray-700 dark:hover:bg-white/[0.12] dark:hover:text-gray-100"
+          title="编辑标签"
+          aria-label={`编辑 ${tag.name}`}
+        >
+          <Pencil className="h-3 w-3" />
+        </button>
+        <button
+          type="button"
+          onClick={() => onDelete(tag)}
+          className="inline-flex size-5 items-center justify-center rounded text-gray-400 transition-colors hover:bg-red-500/15 hover:text-red-500 dark:hover:text-red-400"
+          title="删除标签"
+          aria-label={`删除 ${tag.name}`}
+        >
+          <Trash2 className="h-3 w-3" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ColorPicker({ value, onChange }: { value: string; onChange: (color: string) => void }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {TAG_COLORS.map((color) => (
+        <button
+          key={color}
+          type="button"
+          onClick={() => onChange(color)}
+          aria-label={`选择颜色 ${color}`}
+          className={cn(
+            "size-6 rounded-full transition-[box-shadow]",
+            value === color && "ring-2 ring-gray-400 ring-offset-2 dark:ring-offset-[#1a1a1a]",
+          )}
+          style={{ backgroundColor: color }}
+        />
+      ))}
+    </div>
+  );
+}
 
 export default function TagPanel() {
   const tags = useTagStore((state) => state.tags);
   const addTag = useTagStore((state) => state.addTag);
   const deleteTag = useTagStore((state) => state.deleteTag);
   const updateTag = useTagStore((state) => state.updateTag);
-  const reorderTags = useTagStore((state) => state.reorderTags);
-  const selectedTagId = useTagStore((state) => state.selectedTagId);
-  const setSelectedTagId = useTagStore((state) => state.setSelectedTagId);
-  const selectFolder = useFolderStore((state) => state.selectFolder);
-  const runCurrentQuery = useLibraryQueryStore((state) => state.runCurrentQuery);
-  const setSelectedFolderId = useLibraryQueryStore((state) => state.setSelectedFolderId);
+  const openLibrary = useNavigationStore((state) => state.openLibrary);
   const setTagIds = useFilterStore((state) => state.setTagIds);
   const setFolderId = useFilterStore((state) => state.setFolderId);
-  const openLibrary = useNavigationStore((state) => state.openLibrary);
+  const selectFolder = useFolderStore((state) => state.selectFolder);
+  const runCurrentQuery = useLibraryQueryStore((state) => state.runCurrentQuery);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [isAdding, setIsAdding] = useState(false);
@@ -62,385 +128,207 @@ export default function TagPanel() {
   const [editingTag, setEditingTag] = useState<Tag | null>(null);
   const [editName, setEditName] = useState("");
   const [editColor, setEditColor] = useState("");
-  const [activeId, setActiveId] = useState<number | null>(null);
-  const [dragPosition, setDragPosition] = useState<DragPosition>({ type: "none" });
-  const [expandedIds, setExpandedIds] = useState<number[]>([]);
   const [deletingTag, setDeletingTag] = useState<Tag | null>(null);
-  const childSelectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const filteredTags = useMemo(() => filterTagTree(tags, searchQuery), [searchQuery, tags]);
-  const effectiveExpandedIds = useMemo(() => {
-    if (!searchQuery.trim()) {
-      return expandedIds;
-    }
-    return flattenTagTree(filteredTags)
-      .filter((tag) => tag.children.length > 0)
-      .map((tag) => tag.id);
-  }, [expandedIds, filteredTags, searchQuery]);
-  const selectedTag = useMemo(
-    () => (selectedTagId === null ? null : findTagById(tags, selectedTagId)),
-    [selectedTagId, tags],
+  const totalCount = useMemo(() => flattenTagTree(tags).length, [tags]);
+  const filteredTags = useMemo(() => filterTagTree(tags, searchQuery), [tags, searchQuery]);
+
+  const groupTags = useMemo(
+    () => filteredTags.filter((tag) => (tag.children?.length ?? 0) > 0),
+    [filteredTags],
   );
-  const selectedTagChildren = selectedTag?.children ?? [];
-
-  const visibleTagItems = useMemo(
-    () =>
-      buildVisibleTreeItems(filteredTags, {
-        expandedIds: effectiveExpandedIds,
-        getId: (tag) => tag.id,
-        getChildren: (tag) => tag.children,
-      }),
-    [effectiveExpandedIds, filteredTags],
+  const standaloneTags = useMemo(
+    () => filteredTags.filter((tag) => (tag.children?.length ?? 0) === 0),
+    [filteredTags],
   );
-
-  const {
-    containerRef: panelRef,
-    focusContainer: focusPanel,
-    registerItem: registerKeyboardItem,
-    handleKeyDown: handlePanelKeyDown,
-  } = useTreeKeyboardNavigation({
-    items: visibleTagItems,
-    selectedId: selectedTagId,
-    onSelect: async (tagId) => {
-      focusPanel();
-      setSelectedTagId(tagId);
-    },
-    onToggle: (tagId) => {
-      setExpandedIds((previous) =>
-        previous.includes(tagId) ? previous.filter((item) => item !== tagId) : [...previous, tagId],
-      );
-    },
-    onActivate: requestFocusFirstFile,
-  });
-
-  useEffect(() => {
-    setExpandedIds((previous) => {
-      const validIds = new Set(flattenTagTree(tags).map((tag) => tag.id));
-      const next = previous.filter((id) => validIds.has(id));
-      const parents = flattenTagTree(tags)
-        .filter((tag) => tag.children.length > 0)
-        .map((tag) => tag.id);
-      return Array.from(new Set([...next, ...parents]));
-    });
-  }, [tags]);
-
-  useEffect(() => {
-    return () => {
-      if (childSelectTimerRef.current) {
-        clearTimeout(childSelectTimerRef.current);
-      }
-    };
-  }, []);
-
-  useEffect(() => {
-    return monitorForElements({
-      onDragStart: ({ source }) => {
-        if (source.data.type === "tag") {
-          setActiveId(source.data.tagId as number);
-        }
-      },
-      onDrag: ({ source, location }) => {
-        if (source.data.type !== "tag") return;
-        const target = location.current.dropTargets[0];
-        if (!target || target.data.type !== "tag") {
-          setDragPosition({ type: "none" });
-          return;
-        }
-
-        const closestEdge = extractClosestEdge(target.data);
-        if (!closestEdge) {
-          setDragPosition({ type: "none" });
-          return;
-        }
-
-        setDragPosition({
-          type: "sort",
-          targetId: target.data.tagId as number,
-          before: closestEdge === "top",
-        });
-      },
-      onDrop: async ({ source, location }) => {
-        if (source.data.type !== "tag") {
-          setActiveId(null);
-          setDragPosition({ type: "none" });
-          return;
-        }
-
-        const activeTagId = source.data.tagId as number;
-        const target = location.current.dropTargets[0];
-
-        if (!target || target.data.type !== "tag") {
-          setActiveId(null);
-          setDragPosition({ type: "none" });
-          return;
-        }
-
-        const targetTagId = target.data.tagId as number;
-        if (activeTagId === targetTagId) {
-          setActiveId(null);
-          setDragPosition({ type: "none" });
-          return;
-        }
-
-        const before = extractClosestEdge(target.data) === "top";
-        const activeParentId = findTagParentId(tags, activeTagId);
-        const targetParentId = findTagParentId(tags, targetTagId);
-        const targetSiblings = [...findTagSiblings(tags, targetParentId)];
-        const activeIndexInTarget = targetSiblings.findIndex((item) => item.id === activeTagId);
-
-        if (activeIndexInTarget !== -1) {
-          targetSiblings.splice(activeIndexInTarget, 1);
-        }
-
-        const targetIndex = targetSiblings.findIndex((item) => item.id === targetTagId);
-        const insertIndex = before ? targetIndex : targetIndex + 1;
-        const movedTag = findTagById(tags, activeTagId);
-
-        if (targetIndex === -1 || !movedTag) {
-          setActiveId(null);
-          setDragPosition({ type: "none" });
-          return;
-        }
-
-        targetSiblings.splice(insertIndex, 0, movedTag);
-        await reorderTags(
-          targetSiblings.map((item) => item.id),
-          targetParentId,
-        );
-
-        if (activeParentId !== targetParentId) {
-          const oldSiblings = findTagSiblings(tags, activeParentId).filter(
-            (item) => item.id !== activeTagId,
-          );
-          if (oldSiblings.length > 0) {
-            await reorderTags(
-              oldSiblings.map((item) => item.id),
-              activeParentId,
-            );
-          }
-        }
-
-        setActiveId(null);
-        setDragPosition({ type: "none" });
-      },
-    });
-  }, [reorderTags, tags]);
 
   const openAddDialog = (parent: Tag | null = null) => {
     setAddingParent(parent);
-    setIsAdding(true);
     setNewTagName("");
     setSelectedColor(parent?.color ?? TAG_COLORS[0]);
+    setIsAdding(true);
   };
 
   const handleAddTag = async () => {
-    if (!newTagName.trim()) return;
-    await addTag(newTagName.trim(), selectedColor, addingParent?.id ?? null);
-    if (addingParent) {
-      setExpandedIds((previous) => Array.from(new Set([...previous, addingParent.id])));
-    }
+    const trimmed = newTagName.trim();
+    if (!trimmed) return;
+    await addTag(trimmed, selectedColor, addingParent?.id ?? null);
     setIsAdding(false);
     setAddingParent(null);
     setNewTagName("");
-    setSelectedColor(TAG_COLORS[0]);
   };
 
-  const handleEditTag = (tag: Tag) => {
+  const openEditDialog = (tag: Tag) => {
     setEditingTag(tag);
     setEditName(tag.name);
     setEditColor(tag.color);
   };
 
   const handleSaveTag = async () => {
-    if (!editingTag || !editName.trim()) return;
-    await updateTag(editingTag.id, editName.trim(), editColor);
+    if (!editingTag) return;
+    const trimmed = editName.trim();
+    if (!trimmed) return;
+    await updateTag(editingTag.id, trimmed, editColor);
     setEditingTag(null);
-    setEditName("");
-    setEditColor("");
   };
 
   const confirmDeleteTag = async () => {
     if (!deletingTag) return;
-
-    if (deletingTag.id === selectedTagId) {
-      setSelectedTagId(null);
-    }
     await deleteTag(deletingTag.id);
     setDeletingTag(null);
   };
 
   const openFilesForTag = async (tag: Tag) => {
     setTagIds(collectTagIds(tag));
-    setSelectedTagId(tag.id);
     setFolderId(null);
     selectFolder(null);
-    setSelectedFolderId(null);
     openLibrary("all");
     await runCurrentQuery(null);
   };
 
-  const handleChildTagClick = (tag: Tag) => {
-    if (childSelectTimerRef.current) {
-      clearTimeout(childSelectTimerRef.current);
-    }
-
-    childSelectTimerRef.current = setTimeout(() => {
-      setSelectedTagId(tag.id);
-      childSelectTimerRef.current = null;
-    }, 180);
-  };
-
-  const handleChildTagDoubleClick = (tag: Tag) => {
-    if (childSelectTimerRef.current) {
-      clearTimeout(childSelectTimerRef.current);
-      childSelectTimerRef.current = null;
-    }
-    void openFilesForTag(tag);
-  };
-
   return (
     <div className={appPanelClass}>
-      <div className={appPanelHeaderClass}>
-        <h2 className={appPanelTitleClass}>标签管理</h2>
-        <Button variant="outline" size="sm" onClick={() => openAddDialog()}>
-          <Plus className="h-3.5 w-3.5" />
-          新建标签
-        </Button>
+      <div className={cn(appPanelHeaderClass, "gap-3 px-5 py-3")}>
+        <div className="flex min-w-0 items-baseline gap-2">
+          <h2 className="text-[15px] font-semibold text-gray-900 dark:text-gray-100">标签管理</h2>
+          <span className={cn(appPanelMetaClass, "tabular-nums")}>{totalCount}</span>
+        </div>
+
+        <div className="app-no-drag flex items-center gap-2">
+          <div className="relative w-52">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
+            <Input
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="搜索标签"
+              className="h-8 rounded-lg border-transparent bg-black/[0.04] pl-8 pr-7 text-[13px] dark:bg-white/[0.06]"
+            />
+            {searchQuery ? (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                aria-label="清空搜索"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            ) : null}
+          </div>
+          <Button variant="outline" size="sm" onClick={() => openAddDialog()}>
+            <Plus className="h-3.5 w-3.5" />
+            新建标签
+          </Button>
+        </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 gap-4 px-5 pb-5 pt-1">
-        <section className="flex min-h-0 w-[300px] flex-shrink-0 flex-col rounded-xl bg-black/[0.025] p-3 dark:bg-white/[0.03]">
-          <div className="pb-4">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
-              <Input
-                value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder="搜索标签"
-                className="h-8 rounded-lg pl-9"
-              />
-            </div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6 pt-2">
+        {filteredTags.length === 0 ? (
+          <div className="flex h-full min-h-[300px] flex-col items-center justify-center text-center">
+            <TagIcon className="h-10 w-10 text-gray-300 dark:text-gray-700" />
+            <p className="mt-3 text-[13px] text-gray-400 dark:text-gray-500">
+              {searchQuery ? "没有匹配的标签" : "还没有标签"}
+            </p>
+            {!searchQuery ? (
+              <Button variant="outline" size="sm" className="mt-4" onClick={() => openAddDialog()}>
+                <Plus className="h-3.5 w-3.5" />
+                新建标签
+              </Button>
+            ) : null}
           </div>
-
-          <div
-            ref={panelRef}
-            className="flex-1 overflow-auto focus:outline-none"
-            tabIndex={0}
-            onKeyDown={handlePanelKeyDown}
-          >
-            <div className="flex flex-col gap-0.5">
-              {filteredTags.map((tag) => (
-                <TagItem
-                  key={tag.id}
-                  tag={tag}
-                  depth={0}
-                  activeId={activeId}
-                  dragPosition={dragPosition}
-                  expandedIds={effectiveExpandedIds}
-                  onToggle={(tagId) =>
-                    setExpandedIds((previous) =>
-                      previous.includes(tagId)
-                        ? previous.filter((item) => item !== tagId)
-                        : [...previous, tagId],
-                    )
-                  }
-                  onSelect={setSelectedTagId}
-                  onEdit={handleEditTag}
-                  onDelete={setDeletingTag}
-                  onAddChild={openAddDialog}
-                  onViewFiles={(tag) => void openFilesForTag(tag)}
-                  onOpenFiles={(tag) => void openFilesForTag(tag)}
-                  focusPanel={focusPanel}
-                  registerKeyboardItem={registerKeyboardItem}
-                />
-              ))}
-
-              {filteredTags.length === 0 && (
-                <div className="px-3 py-6 text-center text-[12px] text-gray-400 dark:text-gray-500">
-                  没有匹配结果
+        ) : (
+          <div className="flex flex-col gap-5">
+            {standaloneTags.length > 0 ? (
+              <section className="rounded-xl bg-black/[0.025] p-4 dark:bg-white/[0.028]">
+                <div className="mb-3 flex items-center justify-between">
+                  <h3 className="text-[12px] font-medium text-gray-500 dark:text-gray-400">
+                    {groupTags.length > 0 ? "未分组" : "全部标签"}
+                    <span className="ml-1.5 tabular-nums opacity-70">{standaloneTags.length}</span>
+                  </h3>
                 </div>
-              )}
-            </div>
-          </div>
-        </section>
-
-        <section
-          className="flex min-h-0 flex-1 flex-col rounded-xl bg-black/[0.015] p-4 dark:bg-white/[0.02]"
-          aria-label="标签详情"
-        >
-          {selectedTag ? (
-            <>
-              <div className="flex min-h-[44px] items-center gap-3 px-1">
-                <span
-                  className="size-3 flex-shrink-0 rounded-full"
-                  style={{ backgroundColor: selectedTag.color }}
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="flex min-w-0 items-baseline gap-2">
-                    <h3 className="truncate text-[14px] font-semibold text-gray-800 dark:text-gray-100">
-                      {selectedTag.name}
-                    </h3>
-                    <span className={appPanelMetaClass}>
-                      {selectedTag.count} 素材 · {selectedTagChildren.length} 子标签
-                    </span>
-                  </div>
+                <div className="flex flex-wrap gap-2">
+                  {standaloneTags.map((tag) => (
+                    <TagChip
+                      key={tag.id}
+                      tag={tag}
+                      onOpenFiles={(item) => void openFilesForTag(item)}
+                      onEdit={openEditDialog}
+                      onAddChild={openAddDialog}
+                      onDelete={setDeletingTag}
+                    />
+                  ))}
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void openFilesForTag(selectedTag)}
+              </section>
+            ) : null}
+
+            {groupTags.map((group) => {
+              const children = flattenTagTree(group.children ?? []);
+              return (
+                <section
+                  key={group.id}
+                  className="group/block rounded-xl bg-black/[0.025] p-4 dark:bg-white/[0.028]"
                 >
-                  查看素材
-                </Button>
-              </div>
-
-              <div className="min-h-0 flex-1 overflow-auto pt-2">
-                {selectedTagChildren.length > 0 ? (
-                  <div className="flex flex-col gap-0.5">
-                    {selectedTagChildren.map((child) => (
+                  <div className="mb-3 flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void openFilesForTag(group)}
+                      className="flex min-w-0 items-center gap-2 text-left"
+                    >
+                      <span
+                        className="size-2.5 flex-shrink-0 rounded-full"
+                        style={{ backgroundColor: group.color }}
+                      />
+                      <span className="truncate text-[13px] font-semibold text-gray-800 dark:text-gray-100">
+                        {group.name}
+                      </span>
+                      <span className={cn(appPanelMetaClass, "tabular-nums")}>
+                        {children.length}
+                      </span>
+                    </button>
+                    <div className="ml-auto flex items-center gap-1 opacity-0 transition-opacity group-hover/block:opacity-100">
                       <button
-                        key={child.id}
                         type="button"
-                        onClick={() => handleChildTagClick(child)}
-                        onDoubleClick={() => handleChildTagDoubleClick(child)}
-                        className={`${appTreeRowClass} cursor-pointer hover:bg-black/[0.045] dark:hover:bg-white/[0.06]`}
+                        onClick={() => openAddDialog(group)}
+                        className="inline-flex size-6 items-center justify-center rounded-md text-gray-400 hover:bg-black/[0.06] hover:text-gray-700 dark:hover:bg-white/[0.1] dark:hover:text-gray-100"
+                        title="添加子标签"
                       >
-                        <span
-                          className="size-2.5 flex-shrink-0 rounded-full"
-                          style={{ backgroundColor: child.color }}
-                        />
-                        <span className="flex-1 truncate text-left text-gray-700 dark:text-gray-300">
-                          {child.name}
-                        </span>
-                        <span className={`${appPanelMetaClass} tabular-nums`}>{child.count}</span>
+                        <Plus className="h-3.5 w-3.5" />
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => openEditDialog(group)}
+                        className="inline-flex size-6 items-center justify-center rounded-md text-gray-400 hover:bg-black/[0.06] hover:text-gray-700 dark:hover:bg-white/[0.1] dark:hover:text-gray-100"
+                        title="编辑分组"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeletingTag(group)}
+                        className="inline-flex size-6 items-center justify-center rounded-md text-gray-400 hover:bg-red-500/15 hover:text-red-500 dark:hover:text-red-400"
+                        title="删除分组"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    {children.map((child) => (
+                      <TagChip
+                        key={child.id}
+                        tag={child}
+                        onOpenFiles={(item) => void openFilesForTag(item)}
+                        onEdit={openEditDialog}
+                        onAddChild={openAddDialog}
+                        onDelete={setDeletingTag}
+                      />
                     ))}
                   </div>
-                ) : (
-                  <div className="flex h-full min-h-[180px] flex-col items-center justify-center text-center">
-                    <p className="text-[12px] text-gray-400 dark:text-gray-500">暂无子标签</p>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="mt-2"
-                      onClick={() => openAddDialog(selectedTag)}
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      添加子标签
-                    </Button>
-                  </div>
-                )}
-              </div>
-            </>
-          ) : (
-            <div className="flex h-full flex-col items-center justify-center text-center">
-              <TagIcon className="h-8 w-8 text-gray-300 dark:text-gray-700" />
-              <p className="mt-3 text-[13px] text-gray-400 dark:text-gray-500">
-                选择一个标签查看详情
-              </p>
-            </div>
-          )}
-        </section>
+                </section>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <Dialog
@@ -450,7 +338,6 @@ export default function TagPanel() {
             setIsAdding(false);
             setAddingParent(null);
             setNewTagName("");
-            setSelectedColor(TAG_COLORS[0]);
           }
         }}
       >
@@ -471,32 +358,10 @@ export default function TagPanel() {
               placeholder="标签名称"
               autoFocus
             />
-            <div className="flex flex-wrap gap-2">
-              {TAG_COLORS.map((color) => (
-                <button
-                  key={color}
-                  type="button"
-                  onClick={() => setSelectedColor(color)}
-                  aria-label={`选择颜色 ${color}`}
-                  className={cn(
-                    "size-6 rounded-full transition-[box-shadow]",
-                    selectedColor === color && "ring-2 ring-gray-400 ring-offset-2",
-                  )}
-                  style={{ backgroundColor: color }}
-                />
-              ))}
-            </div>
+            <ColorPicker value={selectedColor} onChange={setSelectedColor} />
           </div>
           <div className="flex justify-end gap-2">
-            <Button
-              variant="outline"
-              onClick={() => {
-                setIsAdding(false);
-                setAddingParent(null);
-                setNewTagName("");
-                setSelectedColor(TAG_COLORS[0]);
-              }}
-            >
+            <Button variant="outline" onClick={() => setIsAdding(false)}>
               取消
             </Button>
             <Button onClick={() => void handleAddTag()}>添加</Button>
@@ -507,19 +372,13 @@ export default function TagPanel() {
       <Dialog
         open={!!editingTag}
         onOpenChange={(isOpen) => {
-          if (!isOpen) {
-            setEditingTag(null);
-            setEditName("");
-            setEditColor("");
-          }
+          if (!isOpen) setEditingTag(null);
         }}
       >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>编辑标签</DialogTitle>
-            <DialogDescription className="sr-only">
-              修改标签名称或颜色，已关联素材会同步更新。
-            </DialogDescription>
+            <DialogDescription className="sr-only">修改标签名称或颜色。</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-4 py-4">
             <Input
@@ -529,31 +388,10 @@ export default function TagPanel() {
               placeholder="新名称"
               autoFocus
             />
-            <div className="flex flex-wrap gap-2">
-              {TAG_COLORS.map((color) => (
-                <button
-                  key={color}
-                  type="button"
-                  onClick={() => setEditColor(color)}
-                  aria-label={`选择颜色 ${color}`}
-                  className={cn(
-                    "size-6 rounded-full transition-[box-shadow]",
-                    editColor === color && "ring-2 ring-gray-400 ring-offset-2",
-                  )}
-                  style={{ backgroundColor: color }}
-                />
-              ))}
-            </div>
+            <ColorPicker value={editColor} onChange={setEditColor} />
           </div>
           <div className="flex justify-end gap-2">
-            <Button
-              variant="outline"
-              onClick={() => {
-                setEditingTag(null);
-                setEditName("");
-                setEditColor("");
-              }}
-            >
+            <Button variant="outline" onClick={() => setEditingTag(null)}>
               取消
             </Button>
             <Button onClick={() => void handleSaveTag()}>保存</Button>
@@ -564,18 +402,14 @@ export default function TagPanel() {
       <Dialog
         open={!!deletingTag}
         onOpenChange={(isOpen) => {
-          if (!isOpen) {
-            setDeletingTag(null);
-          }
+          if (!isOpen) setDeletingTag(null);
         }}
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>确认删除标签</DialogTitle>
+            <DialogTitle>删除标签</DialogTitle>
             <DialogDescription>
-              {deletingTag
-                ? `删除 “${deletingTag.name}” 后，该标签及其子标签会从所有已关联素材中移除，且无法恢复。`
-                : ""}
+              确认删除「{deletingTag?.name}」及其子标签？关联素材不会被删除。
             </DialogDescription>
           </DialogHeader>
           <div className="flex justify-end gap-2 pt-2">

@@ -312,11 +312,6 @@ export function FolderItem({
 
     if (isInternalFileDrag(event)) {
       const fileIds = getDraggedFileIds(event);
-      console.log("[FolderTree] internal drop", {
-        folderId: folder.id,
-        fileIds,
-        currentDragSessionId: useSelectionStore.getState().currentDragSessionId,
-      });
 
       if (!useSelectionStore.getState().markInternalDropHandled()) {
         return;
