@@ -25,6 +25,29 @@ interface AiBatchAnalyzeStore {
 let isWatchingAiMetadataTasks = false;
 const trackedAiMetadataTaskIds = new Set<string>();
 
+const AI_METADATA_ERROR_TOAST_ID = "ai-metadata-error";
+
+function copyErrorText(text: string) {
+  void navigator.clipboard
+    ?.writeText(text)
+    .then(() => {
+      toast.success("已复制错误信息", { id: "ai-metadata-error-copied", duration: 1800 });
+    })
+    .catch(() => {
+      toast.error("复制失败", { id: "ai-metadata-error-copied", duration: 1800 });
+    });
+}
+
+function showAiErrorToast(message: string, copyText = message) {
+  toast.error(message, {
+    id: AI_METADATA_ERROR_TOAST_ID,
+    action: {
+      label: "复制",
+      onClick: () => copyErrorText(copyText),
+    },
+  });
+}
+
 async function finalizeAiMetadataTask(
   task: AiMetadataTaskSnapshot,
   setAiMetadataTask: (task: AiMetadataTaskSnapshot | null) => void,
@@ -43,11 +66,15 @@ async function finalizeAiMetadataTask(
 
   if (task.status === "completed_with_errors") {
     const summary = `AI 分析完成：成功 ${task.successCount} 张，失败 ${task.failureCount} 张`;
-    toast.error(firstFailure ? `${summary}。首个错误：${firstFailure}` : summary);
+    const message = firstFailure ? `${summary}。首个错误：${firstFailure}` : summary;
+    showAiErrorToast(message, firstFailure ? `${summary}\n${firstFailure}` : summary);
   } else if (task.status === "cancelled") {
-    toast.error(`AI 分析已取消：已完成 ${task.processed}/${task.total}`);
+    toast.error(`AI 分析已取消：已完成 ${task.processed}/${task.total}`, {
+      id: AI_METADATA_ERROR_TOAST_ID,
+    });
   } else if (task.status === "failed") {
-    toast.error(firstFailure ? `AI 分析失败：${firstFailure}` : "AI 分析失败");
+    const message = firstFailure ? `AI 分析失败：${firstFailure}` : "AI 分析失败";
+    showAiErrorToast(message, firstFailure ?? message);
   }
 
   setAiMetadataTask(null);
@@ -141,7 +168,8 @@ export const useAiBatchAnalyzeStore = create<AiBatchAnalyzeStore>((set, get) => 
       return task;
     } catch (error) {
       console.error("Failed to start AI metadata task:", error);
-      toast.error(`启动 AI 批量分析失败: ${String(error)}`);
+      const message = `启动 AI 批量分析失败: ${String(error)}`;
+      showAiErrorToast(message, String(error));
       set({ aiMetadataTask: null });
       return null;
     }
