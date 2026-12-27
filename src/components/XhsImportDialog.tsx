@@ -51,7 +51,6 @@ function countDetectedLinks(text: string): number {
 
 export default function XhsImportDialog({ open, onClose }: XhsImportDialogProps) {
   const folders = useFolderStore((state) => state.folders);
-  const selectedFolderId = useFolderStore((state) => state.selectedFolderId);
   const loadFolders = useFolderStore((state) => state.loadFolders);
   const runCurrentQuery = useLibraryQueryStore((state) => state.runCurrentQuery);
   const loadSmartStats = useSmartCollectionStore((state) => state.loadStats);
@@ -59,7 +58,6 @@ export default function XhsImportDialog({ open, onClose }: XhsImportDialogProps)
   const flatFolders = useMemo(() => flattenFolders(folders), [folders]);
   const [text, setText] = useState("");
   const [targetFolderValue, setTargetFolderValue] = useState<string>(() => {
-    if (selectedFolderId !== null) return String(selectedFolderId);
     const first = flattenFolders(folders)[0];
     return first ? String(first.id) : "";
   });
@@ -89,7 +87,7 @@ export default function XhsImportDialog({ open, onClose }: XhsImportDialogProps)
       const folderId = effectiveFolderValue ? Number(effectiveFolderValue) : null;
       const summary = await importXhsLinks(text, folderId);
       setResult(summary);
-      await Promise.all([loadFolders(), loadSmartStats(), runCurrentQuery(null)]);
+      await Promise.all([loadFolders(), loadSmartStats(), runCurrentQuery()]);
       if (summary.importedImages > 0) {
         toast.success(
           `已导入 ${summary.importedImages} 张图片（${summary.succeededNotes}/${summary.totalLinks} 篇成功）`,
