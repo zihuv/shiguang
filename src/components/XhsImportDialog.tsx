@@ -42,8 +42,27 @@ function countDetectedLinks(text: string): number {
   const seen = new Set<string>();
   for (const match of text.matchAll(URL_RE)) {
     const cleaned = match[0].replace(TRAILING_PUNCT_RE, "");
-    if (cleaned.includes("xhslink.") || cleaned.includes("xiaohongshu.com/")) {
-      seen.add(cleaned);
+    try {
+      const parsed = new URL(cleaned);
+      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+        continue;
+      }
+      const host = parsed.hostname.toLowerCase();
+      const isXhs =
+        host === "xhslink.com" ||
+        host.endsWith(".xhslink.com") ||
+        host === "xiaohongshu.com" ||
+        host.endsWith(".xiaohongshu.com");
+      const isBili =
+        host === "b23.tv" ||
+        host.endsWith(".b23.tv") ||
+        ((host === "bilibili.com" || host.endsWith(".bilibili.com")) &&
+          parsed.pathname.startsWith("/opus/"));
+      if (isXhs || isBili) {
+        seen.add(cleaned);
+      }
+    } catch {
+      continue;
     }
   }
   return seen.size;
@@ -111,7 +130,7 @@ export default function XhsImportDialog({ open, onClose }: XhsImportDialogProps)
             从链接导入
           </DialogTitle>
           <DialogDescription className="text-[12px] text-gray-500 dark:text-gray-400">
-            粘贴小红书分享文案或链接，匿名抓取原图，不使用账号或 Cookie。
+            粘贴小红书或哔哩哔哩图文动态链接，匿名抓取原图，不使用账号或 Cookie。
           </DialogDescription>
         </DialogHeader>
 
@@ -123,7 +142,7 @@ export default function XhsImportDialog({ open, onClose }: XhsImportDialogProps)
                 setText(event.target.value);
                 if (result) setResult(null);
               }}
-              placeholder="粘贴一行或多行分享链接，例如：https://xhslink.com/o/xxxxxx"
+              placeholder="粘贴一行或多行分享链接，例如：https://xhslink.com/o/xxxxxx 或 https://b23.tv/xxxxxx"
               rows={6}
               disabled={isImporting}
               className="resize-none text-[13px] leading-5"
